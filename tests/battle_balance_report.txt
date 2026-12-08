@@ -1,0 +1,45 @@
+Battle balance report (3000 pairs per scenario; every number comes from battle_config.py)
+
+1) Same stage, same care (should be ~50%: nobody is broken)
+  adult vs adult, both average care              win  50.4%   avg rounds  7.4   timeouts 0.0%
+  teen vs teen, both average care                win  49.8%   avg rounds  5.8   timeouts 0.0%
+  baby vs baby, both average care                win  49.6%   avg rounds  4.2   timeouts 0.0%
+
+2) Care matters (different monsters, same stage)
+  adult: well cared for vs neglected             win  87.1%   avg rounds  6.9   timeouts 0.0%
+  teen: well cared for vs neglected              win  87.6%   avg rounds  5.5   timeouts 0.0%
+  baby: well cared for vs neglected              win  86.1%   avg rounds  4.0   timeouts 0.0%
+  adult: good care vs average care               win  67.3%   avg rounds  7.5   timeouts 0.0%
+  adult: average care vs neglected               win  74.4%   avg rounds  7.0   timeouts 0.0%
+  SAME monster: good care vs neglect (mirror)    win  96.8%   avg rounds  7.1   timeouts 0.0%
+
+3) Stage matters
+  adult vs teen (average care)                   win  99.4%   avg rounds  5.3   timeouts 0.0%
+  adult vs baby (average care)                   win 100.0%   avg rounds  2.9   timeouts 0.0%
+  teen vs baby (average care)                    win 100.0%   avg rounds  3.6   timeouts 0.0%
+  baby (perfect care) vs adult (neglected)       win   0.0%   avg rounds  3.3   timeouts 0.0%
+  adult (neglected) vs baby (perfect care)       win 100.0%   avg rounds  3.3   timeouts 0.0%
+
+4) Types (adults, average care). 'advantage' = the attacker's element beats the other's
+   how many of 400 usernames get each element: {'Tide': 140, 'Flame': 130, 'Bloom': 130}
+  Flame vs Bloom  (advantage)                    win  85.2%   avg rounds  7.2   timeouts 0.0%
+  Flame vs Tide  (disadvantage)                  win  12.4%   avg rounds  7.3   timeouts 0.0%
+  Bloom vs Flame  (disadvantage)                 win  13.9%   avg rounds  7.2   timeouts 0.0%
+  Bloom vs Tide  (advantage)                     win  87.5%   avg rounds  7.2   timeouts 0.0%
+  Tide vs Flame  (advantage)                     win  88.1%   avg rounds  7.2   timeouts 0.0%
+  Tide vs Bloom  (disadvantage)                  win  11.6%   avg rounds  7.3   timeouts 0.0%
+  same element mirror                            win  49.0%   avg rounds  7.6   timeouts 0.0%
+
+5) Is any single monster broken? (each of 400 adults vs 25 random peers, average care)
+  per-monster win rate: min 19%  5th pct 36%  median 50%  95th pct 65%  max 74%
+  strongest 3: [('user00398', '71%', {'hp': 136, 'atk': 53, 'def': 53, 'spd': 44}), ('user00312', '72%', {'hp': 136, 'atk': 53, 'def': 52, 'spd': 45}), ('user00331', '74%', {'hp': 150, 'atk': 54, 'def': 52, 'spd': 40})]
+  weakest 3:   [('user00176', '19%', {'hp': 117, 'atk': 53, 'def': 46, 'spd': 59}), ('user00324', '19%', {'hp': 134, 'atk': 52, 'def': 42, 'spd': 56}), ('user00385', '22%', {'hp': 118, 'atk': 50, 'def': 51, 'spd': 55})]
+  stat ranges (adult, avg care): hp 110-152, atk 46-61, def 42-59, spd 40-59
+
+  win rate by trait value (adults vs random peers; each trait value should sit near 50%):
+   lowest : torso=slim 43%, legs=float 46%, top=long_ears 47%, top=none 47%, head=pointy 47%
+   highest: torso=barrel 53%, legs=stub2 53%, arms=blade 54%, legs=golem 54%, eye_style=visor 55%
+   by move owned: Tackle 44%, Slash 47%, Sting 47%, Lash 49%, Dive 49%, Gore 50%, Bind 50%, Bite 50%, Bonk 51%, Pummel 52%, Stomp 53%, Beam 54%, Cleave 55%
+
+battle lengths and shapes (adult vs adult average care):
+  rounds: median 7, 10th pct 6, 90th pct 9, max 12; per action: crit 11.3%, super effective 30.6%, miss 9.6%

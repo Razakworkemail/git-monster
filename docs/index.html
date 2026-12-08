@@ -24,6 +24,7 @@
   <!-- 1. Hatch form -->
   <section id="hatch-view" class="panel" hidden>
     <h2>Hatch your egg</h2>
+    <p id="hatch-note" class="note" hidden></p>
     <div class="screen mini" id="hscreen"><canvas id="hsprite" width="64" height="64" aria-label="Your egg: its runes come from the name you type"></canvas></div>
     <form id="hatch-form" autocomplete="off">
       <label for="in-user">GitHub username <span class="hint">(or any word: the same word always makes the same monster)</span></label>
@@ -70,6 +71,7 @@
         <button id="btn-feed" class="btn feed" type="button">Feed</button>
         <button id="btn-clean" class="btn clean" type="button">Clean</button>
         <button id="btn-commits" class="btn commits" type="button">Feed with my commits</button>
+        <button id="btn-battle" class="btn battle" type="button">Battle!</button>
       </div>
       <p id="msg" class="msg" aria-live="polite">&nbsp;</p>
 
@@ -95,6 +97,89 @@
 
       <h3>What happened</h3>
       <ol id="log" class="log"></ol>
+    </div>
+  </section>
+
+  <!-- 2b. Battle arena -->
+  <section id="battle-view" class="panel battle-panel" hidden>
+    <div class="bt-head">
+      <h2>Battle arena</h2>
+      <button id="bt-back" class="btn ghost" type="button">Back to my monster</button>
+    </div>
+    <p id="bt-challenge" class="bt-challenge" hidden></p>
+
+    <div id="bt-setup">
+      <div class="bt-card">
+        <div class="screen mini bt-cardscreen"><canvas id="bt-card-sprite" width="64" height="64" aria-label="Your fighter"></canvas></div>
+        <div class="bt-info">
+          <h3 id="bt-c-name" class="bt-cname">Fighter</h3>
+          <p id="bt-c-title" class="title"></p>
+          <p><span id="bt-c-el" class="el"></span></p>
+          <div id="bt-c-stats" class="bt-stats"></div>
+          <p class="bt-moves" id="bt-c-moves"></p>
+        </div>
+      </div>
+
+      <div class="bt-codebox">
+        <label for="bt-mycode">Your battle code <span class="hint">(send it to a friend so they can fight your monster as it is right now)</span></label>
+        <div class="bt-row">
+          <input id="bt-mycode" type="text" readonly spellcheck="false">
+          <button id="bt-copy-code" class="btn ghost" type="button">Copy code</button>
+          <button id="bt-copy-link" class="btn ghost" type="button">Copy link</button>
+        </div>
+      </div>
+
+      <div class="bt-picks">
+        <form id="bt-code-form" autocomplete="off">
+          <label for="bt-code">Challenge a friend</label>
+          <input id="bt-code" type="text" placeholder="Paste a battle code (GM1-...) or link" spellcheck="false" autocapitalize="none">
+          <button class="btn primary" type="submit">Fight!</button>
+        </form>
+        <form id="bt-wild-form" autocomplete="off">
+          <label for="bt-user">Fight a wild one</label>
+          <input id="bt-user" type="text" maxlength="39" placeholder="any GitHub username, e.g. torvalds" spellcheck="false" autocapitalize="none">
+          <button class="btn primary" type="submit">Fight!</button>
+        </form>
+      </div>
+      <p class="hint">A wild one is that username's monster at your monster's stage with average care. Battle codes are for fun, not anti-cheat: anyone can make a code with any numbers, so don't treat results as proof of anything.</p>
+    </div>
+
+    <div id="bt-arena" hidden>
+      <div class="bt-hud">
+        <div class="bt-hp a">
+          <div class="bt-hp-top"><span id="bt-name-a" class="bt-fname"></span><span id="bt-el-a" class="el"></span></div>
+          <div class="bt-bar"><div id="bt-fill-a" class="bt-fill"></div></div>
+          <div class="bt-hp-sub"><span id="bt-sub-a" class="hint"></span><span id="bt-hpt-a" class="bt-hpt"></span></div>
+        </div>
+        <div class="bt-vs" aria-hidden="true">VS</div>
+        <div class="bt-hp b">
+          <div class="bt-hp-top"><span id="bt-name-b" class="bt-fname"></span><span id="bt-el-b" class="el"></span></div>
+          <div class="bt-bar"><div id="bt-fill-b" class="bt-fill"></div></div>
+          <div class="bt-hp-sub"><span id="bt-sub-b" class="hint"></span><span id="bt-hpt-b" class="bt-hpt"></span></div>
+        </div>
+      </div>
+      <div id="bt-field" class="bt-field">
+        <div id="bt-fa" class="bt-fighter a"><canvas id="bt-ca" width="64" height="64" aria-label="Your monster in battle"></canvas><div id="bt-dmg-a" class="bt-dmg" hidden></div></div>
+        <div id="bt-fb" class="bt-fighter b"><canvas id="bt-cb" width="64" height="64" aria-label="The opponent in battle"></canvas><div id="bt-dmg-b" class="bt-dmg" hidden></div></div>
+        <div id="bt-move" class="bt-move" hidden></div>
+        <div id="bt-winner" class="bt-winner" hidden></div>
+        <canvas id="bt-fx" aria-hidden="true"></canvas>
+      </div>
+      <p id="bt-say" class="bt-say" aria-live="polite">&nbsp;</p>
+      <div class="actions">
+        <button id="bt-skip" class="btn ghost" type="button">Skip to the end</button>
+        <button id="bt-rematch" class="btn primary" type="button" hidden>Rematch</button>
+        <button id="bt-share" class="btn commits" type="button" hidden>Share result</button>
+        <button id="bt-new" class="btn ghost" type="button" hidden>New opponent</button>
+      </div>
+      <div id="bt-sharebox" class="share-box" hidden><input id="bt-shareurl" type="text" readonly aria-label="Result to share"></div>
+    </div>
+
+    <p id="bt-error" class="bt-error" role="alert" hidden></p>
+    <p id="bt-record" class="bt-record"></p>
+    <div id="bt-logbox" hidden>
+      <h3>What happened</h3>
+      <ol id="bt-log" class="log"></ol>
     </div>
   </section>
 

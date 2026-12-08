@@ -10,9 +10,18 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from git_monster import config as C, creature as CR, effects as FX, genome as G, sprite as SP  # noqa: E402
+from git_monster import battle_config as BC, config as C, creature as CR, effects as FX, genome as G, sprite as SP  # noqa: E402
 
 OUT = os.path.join(ROOT, "docs", "data.json")
+
+
+def _jsonable(v):
+    """JSON has no tuples and only string keys (the battle tables use int stage keys)."""
+    if isinstance(v, dict):
+        return {str(k): _jsonable(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_jsonable(x) for x in v]
+    return v
 
 
 def build():
@@ -27,6 +36,7 @@ def build():
         "effects": {"BUBBLE": FX.BUBBLE, "GRIME": FX.GRIME, "FLY": FX.FLY, "FLYWING": FX.FLYWING, "STINK": FX.STINK,
                     "TEAR": FX.TEAR, "RED": FX.RED, "WHITE": FX.WHITE, "BG": FX.BG},
         "config": {k: getattr(C, k) for k in dir(C) if k.isupper() and not k.startswith("STATE_")},
+        "battle": {k: _jsonable(getattr(BC, k)) for k in dir(BC) if k.isupper()},
     }
 
 

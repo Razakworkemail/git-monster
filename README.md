@@ -38,6 +38,8 @@ JavaScript in [`docs/`](docs), no build step, no frameworks, no tracking).
   commit per push for the rest.
 * **Share link** (`?u=<username>&name=<name>`) shows a preview of someone's monster; **Download card**
   saves a PNG.
+* **Battle!** Fight a friend's monster (paste their battle code or link) or a "wild" copy of any GitHub
+  username's monster. See [Battles](#battles) below.
 * A clearly labelled **DEMO** section moves a pretend clock forward so you can see evolutions without waiting days.
 * The monster is saved in your browser only (`localStorage`). The web version hatches straight into a baby
   (so you see the hatching at once), and it lowercases the username, so use the lowercase name as `--seed`
@@ -70,6 +72,7 @@ git-monster status               # stats + mood, and it draws the card
 git-monster feed                 # when it is hungry
 git-monster clean                # when it is dirty
 git-monster render               # writes output/card.svg and output/monster.svg
+git-monster battle torvalds      # fight a wild copy of any username's monster (or paste a friend's GM1-... code)
 ```
 
 * Want *your* monster to be the same everywhere? Use `git-monster init --seed <your-github-username>`.
@@ -165,6 +168,40 @@ colours, dim eyes, droopy lids and a tear.
 
 ![Feed and clean](screenshots/feed-clean-interaction.png)
 
+## Battles
+
+Press **Battle!** in the browser (or run `git-monster battle <code-or-username>`).
+
+**Stats.** Every monster gets HP, ATK, DEF and SPD, plus an **element**, all worked out from the monster itself:
+
+* *Body plan* (the random parts) shapes the stats: a heavy blob has more HP and less SPD, long legs are quick,
+  fists hit hard, a golem is a wall. Every body has the **same total power** (the four weights multiply to 1),
+  so there is no "best body", only different styles (tank, glass cannon, speedster...).
+* *Stage* scales everything: baby x0.55, teen x0.78, adult x1.0. A baby is a heavy underdog against an adult.
+* *Care* nudges it by about +/-8% (happiness, cleanliness, hunger, the average happiness and growth pace while it grew up).
+  A well cared for adult beats a neglected adult about 87% of the time: most of the time, not always.
+* *Element* comes from the palette's hue: **Flame** burns **Bloom**, Bloom soaks up **Tide**, Tide douses Flame
+  (x1.15 damage, and x0.90 the other way round).
+* *Moves* (2-3) come from its parts: horns give **Gore**, wings **Dive**, tentacles **Bind** (slows), a glow **Beam**
+  (ignores some DEF), fangs **Bite** (heals), claws **Slash**, fists **Pummel**, blades **Cleave**, a golem **Stomp**...
+
+**The fight** is turn based: the faster monster goes first each round, each action picks a move (mostly the best
+expected one, sometimes a random one), then rolls for accuracy, a crit and a damage spread. It is **deterministic**:
+the dice are seeded by both battle codes plus a rematch number, so the same fight always plays out the same way
+(and the browser and the Python CLI play it out identically: `tests/parity.py` checks every event).
+
+**Challenging someone.** Your **battle code** (`GM1-...`) is a small base64 snapshot (username, name, stage, care numbers)
+with a checksum. Send it or the link (`?b=GM1-...`) to a friend. **It is for fun, not anti-cheat**: the checksum only catches typos,
+anyone can write a code with any numbers. Or type any GitHub username to fight a wild copy of their monster at your
+stage with average care (no network needed).
+
+**Rewards.** A win gives +5 happiness and +0.5 growth, **at most 3 times a day** (more wins still count in your record),
+a loss costs 3 happiness. The win/loss record is saved in `localStorage` (or `state.json`).
+
+**Balance.** All the numbers are in [`git_monster/battle_config.py`](git_monster/battle_config.py). After changing them run
+`python3 tests/battle_sim.py 3000` (thousands of simulated battles); the last report is in
+[`tests/battle_balance_report.txt`](tests/battle_balance_report.txt).
+
 ## Files (small enough to read in one sitting)
 
 ```
@@ -178,12 +215,14 @@ git_monster/
   art.py       puts it on a 64x64 canvas; animated SVG, PNG/GIF export, status card
   rules.py     decay, growth, feed, clean, evolution (pure logic, no files/git)
   gitdata.py   reads commits with `git log`
+  battle_config.py  every battle number (stats, elements, moves, damage, rewards)
+  battle.py    stats, moves, battle codes, the deterministic fight (pure logic)
   cli.py       the commands
 tests/         unit tests, end-to-end simulation, screenshot scripts
 docs/          the web version (GitHub Pages serves this folder)
   index.html, style.css          the page
   data.json                      shared tables, exported from the Python package (do not edit by hand)
-  js/                            a port of the generator + rules, github.js (commit feeding), app.js (the game screens)
+  js/                            a port of the generator + rules, battle.js (battle logic port), battleui.js (the arena), github.js (commit feeding), app.js (the game screens)
 tools/export_data.py            writes docs/data.json from git_monster/ (run it after changing pools or config.py)
 examples/monster-workflow.yml   (inactive) GitHub Action example
 ```
@@ -207,7 +246,8 @@ python3 tests/simulate.py               # builds sample repos in /tmp, runs the 
 python3 tests/interaction.py            # the feed / clean screenshot
 python3 tests/variety.py 80             # how different are 80 random usernames? (closest pairs)
 python3 tests/gallery.py                # sprite sheets: 16-username grid, life line, care, moods
-python3 tests/parity.py                 # web version vs Python: same genomes, same names, identical pixels (needs node)
+python3 tests/parity.py                 # web version vs Python: same genomes, names, pixels, battle stats and every fight event (needs node)
+python3 tests/battle_sim.py 3000        # balance report: win rates for care, stage, types, every body part and move
 python3 tests/web_e2e.py                # plays the web version in headless Chrome (needs: pip install playwright)
 ```
 

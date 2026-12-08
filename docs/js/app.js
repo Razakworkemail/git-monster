@@ -4,11 +4,16 @@
 //   data.js / ../data.json   shared numbers + trait tables (exported from the Python package)
 //   pyrandom.js              same random numbers as Python (so the same name = the same monster)
 //   genome.js, creature.js, face.js, sprite.js, shapes.js, effects.js, art.js   the monster generator
+//   battle.js, battleui.js   battles: stats, moves, codes, the fight (logic) and the arena (screen)
+//   draw.js                  paints a monster's pixels onto a canvas
 //   rules.js                 hunger, cleanliness, happiness, growth, evolution (same rules as the CLI)
 //   github.js                "Feed with my commits" (GitHub's public API)
 //   app.js                   this file: wires it all to the page
 import { D, setData } from "./data.js";
-import { compose, CANVAS } from "./art.js";
+import { compose } from "./art.js";
+import { paintCanvas } from "./draw.js";
+import * as battleUi from "./battleui.js";
+import { findCode } from "./battle.js";
 import { makeName, titleFor } from "./genome.js";
 import * as rules from "./rules.js";
 import { fetchCommits, looksLikeGitHubUser, FIRST_LOOKBACK_H } from "./github.js";
@@ -62,45 +67,7 @@ function newMonster(seed, name) {
 }
 
 // ------------------------------------------------------------------ drawing
-const ctxs = new Map();
-function surface(canvasId) {
-  if (!ctxs.has(canvasId)) {
-    const c = $(canvasId);
-    const ctx = c.getContext("2d");
-    ctx.imageSmoothingEnabled = false;
-    const img = ctx.createImageData(CANVAS, CANVAS);
-    ctxs.set(canvasId, { ctx, img, buf: new Uint32Array(img.data.buffer) });
-  }
-  return ctxs.get(canvasId);
-}
-const colourCache = new Map();
-function packColour(hex) {                         // "#rrggbb" -> little-endian RGBA for a Uint32Array
-  let v = colourCache.get(hex);
-  if (v === undefined) {
-    v = ((255 << 24) | (parseInt(hex.slice(5, 7), 16) << 16) | (parseInt(hex.slice(3, 5), 16) << 8) | parseInt(hex.slice(1, 3), 16)) >>> 0;
-    colourCache.set(hex, v);
-  }
-  return v;
-}
-// The 64x64 drawing area is mostly empty for a small monster, so each stage shows a window cut from the
-// bottom-centre of it (the sprite is drawn the same, we just crop the empty space and zoom in more).
-const VIEW = [40, 44, 54, 64];
-function paint(canvasId, pixelMap, stage, white = false) {
-  const { ctx, img, buf } = surface(canvasId);
-  const c = $(canvasId), V = VIEW[stage];
-  buf.fill(0);
-  for (const [k, col] of pixelMap) {
-    const i = k.indexOf(",");
-    const x = Number(k.slice(0, i)), y = Number(k.slice(i + 1));
-    if (x >= 0 && x < CANVAS && y >= 0 && y < CANVAS) buf[y * CANVAS + x] = white ? 0xffffffff : packColour(col);
-  }
-  if (c.width !== V) {                         // (re)size the visible window; this also clears it
-    c.width = c.height = V;
-    ctx.imageSmoothingEnabled = false;
-    fit();
-  }
-  ctx.putImageData(img, -((CANVAS - V) >> 1), -(CANVAS - V));
-}
+const paint = (canvasId, pixelMap, stage, white = false) => paintCanvas($(canvasId), pixelMap, stage, white, fit);
 const draw = (st, frame, white = false) => paint("sprite", compose(st, frame).canvas, st.stage, white);
 
 function fit() {                                   // whole-number zoom keeps the pixels crisp
@@ -181,7 +148,7 @@ const setMsg = (t) => { $("msg").textContent = t; };
 
 // ------------------------------------------------------------------ screens
 function show(view) {
-  for (const id of ["hatch-view", "play-view", "preview-view"]) $(id).hidden = id !== view;
+  for (const id of ["hatch-view", "play-view", "battle-view", "preview-view"]) $(id).hidden = id !== view;
   fit();
 }
 
@@ -230,7 +197,23 @@ function openSaved(seed) {
   catchUp(st);
   openPlay(st);
   setMsg(`Welcome back! ${st.name} missed you.`);
+  afterOpen();
   return true;
+}
+
+// ------------------------------------------------------------------ battles
+/** A ?b= challenge link was waiting: open the arena as soon as there is a monster to fight with. */
+function afterOpen() {
+  const code = battleUi.takePending();
+  if (code) battleUi.openBattle({ code });
+}
+
+/** Back from the arena: show the pet again (and play the evolution if the fight's growth bonus caused one). */
+async function leaveBattle(before) {
+  openPlay(state);
+  setMsg("");
+  if (before && state.stage > before.stage) await playEvolution(before);
+  updateUI();
 }
 
 // ------------------------------------------------------------------ the monster panel
@@ -549,6 +532,7 @@ async function startHatch(seed, name) {
   saveState();
   await playHatch(st);
   saveState();
+  afterOpen();
 }
 
 function onHatchSubmit(ev) {
@@ -570,6 +554,7 @@ function drawHatchEgg() {
 function tickAnimation() {
   frameN = (frameN + 1) % 4;
   if (!$("hatch-view").hidden) drawHatchEgg();
+  if (!$("battle-view").hidden) battleUi.tickBattle(frameN);
   if (frozen) return;
   if (state) draw(state, frameN);
   else if (preview) paint("psprite", compose(previewState(preview.seed, preview.stage), frameN).canvas, preview.stage);
@@ -577,6 +562,8 @@ function tickAnimation() {
 
 function route() {
   const q = new URLSearchParams(location.search);
+  const challenge = findCode(q.get("b") || "");
+  if (challenge) battleUi.setPending(challenge);
   const u = normalizeSeed(q.get("u") || "");
   const name = (q.get("name") || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 20);
   if (u) {
@@ -586,6 +573,11 @@ function route() {
   const last = storeGet(LAST_KEY);
   if (last && openSaved(last)) return;
   showHatch();
+  if (challenge) {
+    const note = $("hatch-note");
+    note.hidden = false;
+    note.textContent = "Someone challenged you to a monster battle! Hatch your egg first, then the fight is waiting for you.";
+  }
 }
 
 async function boot() {
@@ -598,6 +590,12 @@ async function boot() {
   $("btn-clean").addEventListener("click", doClean);
   $("btn-commits").addEventListener("click", doCommits);
   $("btn-share").addEventListener("click", shareLink);
+  $("btn-battle").addEventListener("click", () => { if (!busy && state) battleUi.openBattle(); });
+  battleUi.initBattle({
+    getState: () => state, save: saveState, show, setMsg, withEvolution, now, sleep, frame: () => frameN,
+    setBusy: (v) => { busy = v; },
+    leave: leaveBattle,
+  });
   $("btn-card").addEventListener("click", downloadCard);
   $("btn-switch").addEventListener("click", () => showHatch());
   $("demo-6h").addEventListener("click", () => skip(6, "6 hours"));

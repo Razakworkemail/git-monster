@@ -1,4 +1,580 @@
 {
+ "battle": {
+  "BASE": {
+   "atk": 50,
+   "def": 50,
+   "hp": 130,
+   "spd": 50
+  },
+  "BEATS": {
+   "Bloom": "Tide",
+   "Flame": "Bloom",
+   "Tide": "Flame"
+  },
+  "CARE_MULT_MAX": 1.08,
+  "CARE_MULT_MIN": 0.92,
+  "CARE_SPD_SHARE": 0.5,
+  "CARE_WEIGHTS": {
+   "cleanliness": 0.15,
+   "fullness": 0.15,
+   "happiness": 0.3,
+   "pace": 0.2,
+   "recorded_happiness": 0.2
+  },
+  "CRIT_CHANCE": 0.12,
+  "CRIT_MULT": 1.6,
+  "DAMAGE_K": 0.3,
+  "ELEMENTS": [
+   "Flame",
+   "Bloom",
+   "Tide"
+  ],
+  "EXPLORE": 0.2,
+  "FALLBACK_MOVES": [
+   "Tackle",
+   "Headbutt"
+  ],
+  "HUE_RANGES": {
+   "Bloom": [
+    90,
+    210
+   ],
+   "Flame": [
+    330,
+    90
+   ],
+   "Tide": [
+    210,
+    330
+   ]
+  },
+  "LOSS_SADNESS": 3,
+  "MAX_MOVES": 3,
+  "MAX_ROUNDS": 25,
+  "MIN_MOVES": 2,
+  "MOVES": {
+   "Beam": {
+    "acc": 90,
+    "pierce": 0.15,
+    "power": 54
+   },
+   "Bind": {
+    "acc": 95,
+    "power": 46,
+    "slow": 0.25
+   },
+   "Bite": {
+    "acc": 100,
+    "drain": 0.25,
+    "power": 50
+   },
+   "Bonk": {
+    "acc": 88,
+    "power": 60
+   },
+   "Cleave": {
+    "acc": 82,
+    "power": 68
+   },
+   "Dive": {
+    "acc": 88,
+    "power": 62
+   },
+   "Gore": {
+    "acc": 90,
+    "power": 60
+   },
+   "Headbutt": {
+    "acc": 94,
+    "element": "Normal",
+    "power": 62
+   },
+   "Lash": {
+    "acc": 100,
+    "power": 50
+   },
+   "Pummel": {
+    "acc": 92,
+    "power": 58
+   },
+   "Slash": {
+    "acc": 94,
+    "power": 55
+   },
+   "Sting": {
+    "acc": 96,
+    "power": 54
+   },
+   "Stomp": {
+    "acc": 86,
+    "power": 62
+   },
+   "Tackle": {
+    "acc": 100,
+    "element": "Normal",
+    "power": 55
+   }
+  },
+  "MOVE_RULES": [
+   [
+    "top",
+    [
+     "horns",
+     "ram",
+     "antlers",
+     "unicorn"
+    ],
+    "Gore"
+   ],
+   [
+    "side",
+    [
+     "side_horns"
+    ],
+    "Gore"
+   ],
+   [
+    "mouth",
+    [
+     "tusks"
+    ],
+    "Gore"
+   ],
+   [
+    "wings",
+    [
+     "bat",
+     "blade",
+     "butterfly",
+     "ghost",
+     "fins"
+    ],
+    "Dive"
+   ],
+   [
+    "arms",
+    [
+     "tentacle"
+    ],
+    "Bind"
+   ],
+   [
+    "legs",
+    [
+     "tentacles",
+     "coil"
+    ],
+    "Bind"
+   ],
+   [
+    "glow",
+    [],
+    "Beam"
+   ],
+   [
+    "arms",
+    [
+     "claw",
+     "four",
+     "raised"
+    ],
+    "Slash"
+   ],
+   [
+    "arms",
+    [
+     "blade"
+    ],
+    "Cleave"
+   ],
+   [
+    "arms",
+    [
+     "fist"
+    ],
+    "Pummel"
+   ],
+   [
+    "legs",
+    [
+     "golem"
+    ],
+    "Stomp"
+   ],
+   [
+    "mouth",
+    [
+     "fangs",
+     "maw",
+     "mandibles",
+     "beak"
+    ],
+    "Bite"
+   ],
+   [
+    "tail",
+    [
+     "scorpion"
+    ],
+    "Sting"
+   ],
+   [
+    "tail",
+    [
+     "club"
+    ],
+    "Bonk"
+   ],
+   [
+    "tail",
+    [
+     "whip",
+     "spade",
+     "fan"
+    ],
+    "Lash"
+   ]
+  ],
+  "PROPORTION_WEIGHTS": [
+   [
+    "torso_h*torso_w",
+    "hp",
+    0.45,
+    1.1
+   ],
+   [
+    "arm_s",
+    "atk",
+    0.3,
+    1.05
+   ],
+   [
+    "leg_s",
+    "spd",
+    0.3,
+    1.12
+   ],
+   [
+    "torso_w",
+    "def",
+    0.3,
+    1.0
+   ]
+  ],
+  "RESIST_MULT": 0.9,
+  "REWARDED_WINS_PER_DAY": 3,
+  "STAGE_MULT": {
+   "1": 0.55,
+   "2": 0.78,
+   "3": 1.0
+  },
+  "SUPER_MULT": 1.15,
+  "TRAIT_WEIGHTS": {
+   "armour": {
+    "belly": {
+     "hp": 0.08
+    },
+    "chest_gem": {
+     "def": 0.06,
+     "hp": 0.04
+    },
+    "none": {},
+    "pauldrons": {
+     "def": 0.1
+    },
+    "ribs": {
+     "def": 0.08,
+     "spd": -0.02
+    }
+   },
+   "arms": {
+    "blade": {
+     "atk": 0.12,
+     "def": -0.04
+    },
+    "claw": {
+     "atk": 0.08
+    },
+    "fist": {
+     "atk": 0.08,
+     "def": 0.05,
+     "spd": -0.06
+    },
+    "four": {
+     "atk": 0.1,
+     "spd": 0.02
+    },
+    "none": {
+     "atk": -0.06,
+     "spd": 0.04
+    },
+    "raised": {
+     "atk": 0.06,
+     "def": -0.06,
+     "spd": 0.04
+    },
+    "stub": {},
+    "tentacle": {
+     "atk": 0.04,
+     "spd": 0.04
+    }
+   },
+   "eye_style": {
+    "angry": {
+     "atk": 0.04
+    },
+    "hollow": {
+     "def": 0.03
+    },
+    "orb": {},
+    "round": {
+     "hp": 0.03
+    },
+    "slit": {
+     "spd": 0.03
+    },
+    "visor": {
+     "def": 0.04,
+     "spd": -0.02
+    }
+   },
+   "head": {
+    "bucket": {
+     "def": 0.1,
+     "spd": -0.05
+    },
+    "oval": {
+     "spd": 0.04
+    },
+    "pointy": {
+     "atk": 0.06,
+     "hp": -0.06,
+     "spd": 0.06
+    },
+    "round": {},
+    "skull": {
+     "atk": 0.06,
+     "hp": -0.04
+    },
+    "square": {
+     "atk": 0.02,
+     "def": 0.08
+    },
+    "toad": {
+     "hp": 0.08,
+     "spd": -0.04
+    },
+    "wedge": {
+     "atk": 0.1,
+     "def": -0.04
+    }
+   },
+   "legs": {
+    "coil": {
+     "def": 0.04,
+     "hp": 0.06,
+     "spd": -0.04
+    },
+    "digit2": {
+     "spd": 0.06
+    },
+    "float": {
+     "def": -0.06,
+     "spd": 0.08
+    },
+    "golem": {
+     "def": 0.12,
+     "hp": 0.06,
+     "spd": -0.14
+    },
+    "long2": {
+     "spd": 0.12
+    },
+    "spider4": {
+     "def": -0.04,
+     "spd": 0.1
+    },
+    "stub2": {
+     "def": 0.04,
+     "spd": -0.04
+    },
+    "tentacles": {
+     "hp": 0.05,
+     "spd": 0.02
+    }
+   },
+   "mouth": {
+    "beak": {
+     "atk": 0.05,
+     "spd": 0.02
+    },
+    "fangs": {
+     "atk": 0.06
+    },
+    "grin": {
+     "spd": 0.03
+    },
+    "mandibles": {
+     "atk": 0.06
+    },
+    "maw": {
+     "atk": 0.08,
+     "def": -0.02
+    },
+    "none": {
+     "hp": 0.03
+    },
+    "smirk": {
+     "spd": 0.03
+    },
+    "tusks": {
+     "atk": 0.06,
+     "def": 0.02
+    }
+   },
+   "tail": {
+    "club": {
+     "atk": 0.06,
+     "spd": -0.04
+    },
+    "fan": {
+     "def": 0.04
+    },
+    "flame": {
+     "atk": 0.05
+    },
+    "none": {},
+    "scorpion": {
+     "atk": 0.07,
+     "spd": -0.02
+    },
+    "spade": {
+     "atk": 0.04
+    },
+    "whip": {
+     "spd": 0.04
+    }
+   },
+   "top": {
+    "antennae": {
+     "spd": 0.04
+    },
+    "antlers": {
+     "atk": 0.05,
+     "spd": 0.02
+    },
+    "cat_ears": {
+     "spd": 0.05
+    },
+    "crown": {
+     "def": 0.03,
+     "hp": 0.04
+    },
+    "frill": {
+     "def": 0.04
+    },
+    "halo": {
+     "hp": 0.06
+    },
+    "horns": {
+     "atk": 0.06
+    },
+    "long_ears": {
+     "def": -0.03,
+     "spd": 0.06
+    },
+    "mohawk": {
+     "atk": 0.04
+    },
+    "none": {},
+    "ram": {
+     "atk": 0.08,
+     "def": 0.02
+    },
+    "unicorn": {
+     "atk": 0.07
+    }
+   },
+   "torso": {
+    "barrel": {
+     "def": 0.08,
+     "hp": 0.12,
+     "spd": -0.1
+    },
+    "bell": {
+     "def": 0.12,
+     "spd": -0.06
+    },
+    "blob": {
+     "hp": 0.2,
+     "spd": -0.12
+    },
+    "diamond": {
+     "atk": 0.08,
+     "hp": -0.1,
+     "spd": 0.08
+    },
+    "egg": {
+     "hp": 0.1,
+     "spd": -0.05
+    },
+    "pear": {
+     "atk": -0.05,
+     "hp": 0.15,
+     "spd": -0.08
+    },
+    "slim": {
+     "def": -0.1,
+     "spd": 0.15
+    },
+    "vtaper": {
+     "atk": 0.12,
+     "hp": -0.05,
+     "spd": 0.02
+    }
+   },
+   "wings": {
+    "bat": {
+     "spd": 0.08
+    },
+    "blade": {
+     "atk": 0.06,
+     "spd": 0.04
+    },
+    "butterfly": {
+     "def": -0.04,
+     "spd": 0.06
+    },
+    "fins": {
+     "hp": 0.03,
+     "spd": 0.03
+    },
+    "ghost": {
+     "def": 0.04,
+     "spd": 0.04
+    },
+    "none": {}
+   }
+  },
+  "VARIANCE": [
+   0.75,
+   1.1
+  ],
+  "WEIGHT_MAX": 1.5,
+  "WEIGHT_MIN": 0.62,
+  "WEIGHT_SCALE": 0.5,
+  "WILD_RECORDED": {
+   "happiness": 55,
+   "pace": 50
+  },
+  "WILD_STATS": {
+   "cleanliness": 60,
+   "happiness": 55,
+   "hunger": 40
+  },
+  "WIN_JOY": 5,
+  "WIN_XP": 0.5
+ },
  "config": {
   "CLEAN_AMOUNT": 45,
   "CLEAN_JOY": 3,

@@ -8,6 +8,7 @@ import { setData } from "../docs/js/data.js";
 import { makeGenome, palette, makeName, titleFor } from "../docs/js/genome.js";
 import { compose, clearCache } from "../docs/js/art.js";
 import * as rules from "../docs/js/rules.js";
+import * as BT from "../docs/js/battle.js";
 
 setData(JSON.parse(readFileSync(new URL("../docs/data.json", import.meta.url))));
 const cases = JSON.parse(readFileSync(process.argv[2]));
@@ -81,6 +82,37 @@ for (const sc of cases.scenarios) {
   });
 }
 
-const total = cases.genomes.length + cases.renders.length + cases.scenarios.length;
+// 4. battles: fighters (stats, moves, element), codes, whole fights (every event), damaged codes, rewards
+tol = 1e-12;
+const noGenome = (f) => { const c = { ...f }; delete c.genome; return c; };
+for (const c of cases.battle.fighters) {
+  const f = noGenome(BT.makeFighter(c.snap));
+  if (!same(f, c.fighter)) bad.push({ kind: "fighter", seed: c.snap.u, stage: c.snap.s, diff: firstDiff(f, c.fighter) });
+  if (BT.encode(c.snap) !== c.code) bad.push({ kind: "code", seed: c.snap.u });
+  if (!same(BT.decode(c.code), c.snap)) bad.push({ kind: "decode", seed: c.snap.u });
+}
+tol = 0;
+cases.battle.fights.forEach((c, i) => {
+  const r = BT.battle(c.a, c.b, c.nonce);
+  const mine = { winner: r.winner, rounds: r.rounds, timeout: r.timeout, events: r.events, code_a: r.code_a, code_b: r.code_b };
+  const theirs = { winner: c.winner, rounds: c.rounds, timeout: c.timeout, events: c.events, code_a: c.code_a, code_b: c.code_b };
+  if (!same(mine, theirs)) bad.push({ kind: "fight", i, diff: firstDiff(mine, theirs) });
+  if (!same(noGenome(r.a).stats, c.fa.stats) || !same(noGenome(r.b).moves, c.fb.moves)) bad.push({ kind: "fight-fighters", i });
+});
+for (const c of cases.battle.codes) if (!same(BT.decode(c.text), c.snap)) bad.push({ kind: "decode-text", text: c.text.slice(0, 40) });
+for (const c of cases.battle.bad) {
+  let err = null;
+  try { BT.decode(c.text); } catch (e) { err = e.message; }
+  if (err !== c.error) bad.push({ kind: "bad-code", text: c.text.slice(0, 40), js: err, py: c.error });
+}
+for (const [i, run] of cases.battle.rewards.entries()) {
+  const st = JSON.parse(JSON.stringify(run.initial));
+  run.steps.forEach((step, k) => {
+    const res = BT.applyResult(st, step.won);
+    if (!same(res, step.res) || !same(st, step.state)) bad.push({ kind: "reward", run: i, step: k, diff: firstDiff(st, step.state) });
+  });
+}
+
+const total = cases.genomes.length + cases.renders.length + cases.scenarios.length + cases.battle.fights.length + cases.battle.fighters.length;
 console.log(JSON.stringify({ checked: total, bad: bad.slice(0, 25), nbad: bad.length }));
 process.exit(bad.length ? 1 : 0);

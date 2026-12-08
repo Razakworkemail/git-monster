@@ -21,7 +21,7 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 import export_data  # noqa: E402
-from git_monster import art, config as C, genome as G, rules  # noqa: E402
+from git_monster import art, battle as BT, config as C, genome as G, rules  # noqa: E402
 
 QUICK = "--quick" in sys.argv
 SEEDS = ["razakworkemail", "torvalds", "octocat", "gaearon", "Ünïcode-ñame", "a", "x" * 40, "12345", "UPPER", "with space", "日本語", "emoji🙂"]
@@ -109,11 +109,61 @@ def scenario_cases():
     return out
 
 
+def battle_cases():
+    """Fighters, codes, whole fights and rewards. Python computes them; node must reproduce every number."""
+    care_sets = [(30, 80, 70, 60, 60), (10, 95, 95, 90, 90), (90, 5, 5, 10, 10), (50, 50, 50, 50, 50), (0, 100, 100, 100, 100), (100, 0, 0, 0, 0)]
+    out = {"fighters": [], "fights": [], "codes": [], "bad": [], "rewards": []}
+    r = random.Random("battle-parity")
+    seeds = SEEDS[:30] if QUICK else SEEDS
+    for seed in seeds:
+        for stage in (1, 2, 3):
+            hu, cl, ha, rh, rp = r.choice(care_sets)
+            snap = {"v": 1, "u": seed.strip().lstrip("@").lower()[:39] or "x", "n": G.make_name(seed) if r.random() < .8 else "Rex 🙂 \"q\" \\", "s": stage,
+                    "hu": hu, "cl": cl, "ha": ha, "rh": rh, "rp": rp}
+            f = BT.make_fighter(snap)
+            out["fighters"].append({"snap": snap, "fighter": f, "code": BT.encode(snap)})
+    for i in range(len(out["fighters"])):
+        a = out["fighters"][i]["snap"]
+        b = out["fighters"][(i * 7 + 3) % len(out["fighters"])]["snap"]
+        nonce = r.randrange(5)
+        res = BT.battle(a, b, nonce)
+        out["fights"].append({"a": a, "b": b, "nonce": nonce, "winner": res["winner"], "rounds": res["rounds"], "timeout": res["timeout"],
+                              "events": res["events"], "fa": res["a"], "fb": res["b"], "code_a": res["code_a"], "code_b": res["code_b"]})
+    for i in range(0, len(out["fighters"]), 5):
+        w = BT.wild_snapshot(["@RazakWorkEmail", " torvalds ", "Ünïcode", "x" * 45][i % 4], 1 + i % 3)
+        res = BT.battle(out["fighters"][i]["snap"], w, i)
+        out["fights"].append({"a": out["fighters"][i]["snap"], "b": w, "nonce": i, "winner": res["winner"], "rounds": res["rounds"],
+                              "timeout": res["timeout"], "events": res["events"], "fa": res["a"], "fb": res["b"],
+                              "code_a": res["code_a"], "code_b": res["code_b"]})
+    good = out["fighters"][0]["code"]
+    for text in (good, f"Fight me! https://razakworkemail.github.io/git-monster/?b={good}&x=1", f"  {good}\n"):
+        out["codes"].append({"text": text, "snap": BT.decode(text)})
+    bads = ["", "hello", "GM1-", "GM1-abc-deadbeef", good[:-1] + ("0" if good[-1] != "0" else "1"), good[:20] + good[21:],
+            BT.encode({**out["fighters"][0]["snap"], "ha": 200}), "GM1-" + "e30" + "-" + BT._checksum("{}")]
+    for text in bads:
+        try:
+            BT.decode(text)
+            out["bad"].append({"text": text, "error": None})
+        except ValueError as e:
+            out["bad"].append({"text": text, "error": str(e)})
+    for k in range(12):
+        state = {"stats": {"hunger": 30.0, "cleanliness": 80.0, "happiness": r.choice([10.0, 70.0, 97.0, 100.0])}, "growth": r.choice([0.0, 8.5]),
+                 "day": {"date": "2026-12-08", "food": 0, "scrub": 0, "xp": 0.0, **({"battle_wins": r.randrange(5)} if k % 2 else {})}}
+        init = json.loads(json.dumps(state))
+        steps = []
+        for _ in range(6):
+            won = r.random() < .6
+            res = BT.apply_result(state, won)
+            steps.append({"won": won, "res": res, "state": json.loads(json.dumps(state))})
+        out["rewards"].append({"initial": init, "steps": steps})
+    return out
+
+
 def main():
     if not export_data.os.path.exists(export_data.OUT) or open(export_data.OUT).read() != export_data.dump(export_data.build()):
         print("FAIL: docs/data.json is out of date. Run: python3 tools/export_data.py")
         return 1
-    cases = {"genomes": genome_cases(), "renders": render_cases(), "scenarios": scenario_cases()}
+    cases = {"genomes": genome_cases(), "renders": render_cases(), "scenarios": scenario_cases(), "battle": battle_cases()}
     px_by_id = {c["id"]: c.pop("_px") for c in cases["renders"]}
     with tempfile.TemporaryDirectory() as tmp:
         cf, mf = os.path.join(tmp, "cases.json"), os.path.join(tmp, "mismatch.json")
@@ -130,6 +180,9 @@ def main():
             print("PARITY: FAIL")
             return 1
     n = len(cases["renders"])
+    bc = cases["battle"]
+    nev = sum(len(f["events"]) for f in bc["fights"])
+    print(f"PARITY: battles OK ({len(bc['fighters'])} fighters, {len(bc['fights'])} fights, {nev} fight events, {len(bc['codes'])} codes and {len(bc['bad'])} damaged codes, {len(bc['rewards'])} reward runs)")
     print(f"PARITY: OK ({len(SEEDS)} seeds, {n} rendered frames, {len(cases['scenarios'])} rule scenarios: identical pixels, genomes and names; game numbers within 1e-9)")
     return 0
 

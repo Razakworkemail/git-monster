@@ -13,6 +13,8 @@ from datetime import datetime, timedelta, timezone
 
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from git_monster import battle as BT  # noqa: E402  (the Python battle code: the web result must match it)
 SHOTS = os.path.join(ROOT, "screenshots")
 import socket
 with socket.socket() as _s:                      # ask the OS for a free port (other servers may already be running)
@@ -65,6 +67,24 @@ def fake_github(page, mode="ok"):
 def wait_text(page, selector, text, timeout=10000):
     """Wait until an element's text contains `text` (done without eval: the page's CSP forbids it)."""
     page.locator(selector).filter(has_text=text).wait_for(state="attached", timeout=timeout)
+
+
+def saved_state(page, seed="razakworkemail"):
+    return json.loads(page.evaluate("(k) => localStorage.getItem(k)", "git-monster:v1:" + seed))
+
+
+def pixels_in(page, canvas_id):
+    return page.evaluate("(id) => { const c = document.getElementById(id); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; "
+                         "let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; }", canvas_id)
+
+
+def friend(seed, stage=3, care=(40, 60, 55, 55, 50), name="Zed"):
+    hu, cl, ha, rh, rp = care
+    return {"v": 1, "u": seed, "n": name, "s": stage, "hu": hu, "cl": cl, "ha": ha, "rh": rh, "rp": rp}
+
+
+def banner_result(page):
+    return "win" if "VICTORY" in page.inner_text("#bt-winner") else "lose"
 
 
 def stage_text(page):
@@ -197,6 +217,131 @@ def main():
             import shutil
             shutil.copy(path, os.path.join(SHOTS, "web-card-download.png"))
 
+            print("battles")
+            friend_snap = friend("gaearon")
+            friend_code = BT.encode(friend_snap)
+            baby_code = BT.encode(friend("ghost-baby", 1, (90, 10, 10, 10, 10), "Mini"))
+            page.click("#btn-battle")
+            page.wait_for_selector("#battle-view:not([hidden])")
+            my_code = page.input_value("#bt-mycode")
+            my_snap = BT.decode(my_code)
+            check(my_code.startswith("GM1-") and my_snap["u"] == "razakworkemail" and my_snap["s"] == 3, "the battle screen shows my battle code (adult)")
+            check(len(page.query_selector_all("#bt-c-stats .bt-stat")) == 4 and len(page.query_selector_all("#bt-c-moves .chip")) in (2, 3), "stats and 2-3 moves are shown")
+            check(pixels_in(page, "bt-card-sprite") > 150, "my fighter is drawn on the battle card")
+            check("not anti-cheat" in page.inner_text("#bt-setup"), "the setup screen says codes are for fun, not anti-cheat")
+            page.screenshot(path=os.path.join(SHOTS, "web-battle-setup.png"), full_page=True)
+            for bad, want in (("hello", "does not look like"), ("GM1-abc-deadbeef", "damaged"), (friend_code[:-1] + ("0" if friend_code[-1] != "0" else "1"), "checksum")):
+                page.fill("#bt-code", bad)
+                page.click("#bt-code-form button")
+                check(page.is_visible("#bt-error") and want in page.inner_text("#bt-error") and not page.is_visible("#bt-arena"), f"bad code ({want}) gets a friendly error")
+            page.fill("#bt-user", "   ")
+            page.click("#bt-wild-form button")
+            check(page.is_visible("#bt-error") and not page.is_visible("#bt-arena"), "an empty username is refused")
+
+            print("  challenge by code: a full fight to the KO")
+            page.fill("#bt-code", "Fight me! https://example.com/git-monster/?b=" + friend_code + "&x=1")
+            page.click("#bt-code-form button")
+            page.wait_for_selector("#bt-arena:not([hidden])")
+            page.wait_for_timeout(1200)
+            check(pixels_in(page, "bt-ca") > 150 and pixels_in(page, "bt-cb") > 150, "both monsters are drawn in the arena")
+            check(page.evaluate("getComputedStyle(document.getElementById('bt-cb')).transform") != "none", "the opponent is mirrored to face my monster")
+            check(page.inner_text("#bt-name-b") == "Zed", "the friend's name is shown")
+            page.screenshot(path=os.path.join(SHOTS, "web-battle-start.png"), full_page=True)
+            page.wait_for_timeout(3600)
+            check(page.locator("#bt-log li").count() >= 3, "the log fills in while the fight plays")
+            hp_a, hp_b = page.inner_text("#bt-hpt-a"), page.inner_text("#bt-hpt-b")
+            check(hp_a.split(" / ")[0] != hp_a.split(" / ")[1] or hp_b.split(" / ")[0] != hp_b.split(" / ")[1], f"HP bars moved mid-fight ({hp_a} | {hp_b})")
+            page.screenshot(path=os.path.join(SHOTS, "web-battle-mid.png"), full_page=True)
+            page.locator("#bt-rematch").wait_for(state="visible", timeout=60000)
+            page.wait_for_timeout(1300)
+            expect = BT.battle(my_snap, friend_snap, 0)
+            check(banner_result(page) == ("win" if expect["winner"] == "a" else "lose"), f"the web fight has the same winner as the Python fight ({expect['winner']})")
+            check(f"in {expect['rounds']} rounds" in page.inner_text("#bt-winner"), f"same number of rounds as Python ({expect['rounds']})")
+            check(page.locator("#bt-fa.ko, #bt-fb.ko").count() == 1, "the loser plays the KO animation")
+            check(page.is_visible("#bt-winner"), "the winner banner is shown")
+            page.screenshot(path=os.path.join(SHOTS, "web-battle-ko.png"), full_page=True)
+            st = saved_state(page)
+            check(st["battles"]["wins"] + st["battles"]["losses"] == 1, "the win/loss record is saved in localStorage")
+            check(any("Battle vs" in e["text"] for e in st["log"]), "a summary line went into the pet's own log")
+            check("Record:" in page.inner_text("#bt-record"), "the record is shown: " + page.inner_text("#bt-record")[:50])
+
+            print("  rematch + wild username")
+            page.click("#bt-rematch")
+            page.wait_for_timeout(600)
+            page.click("#bt-skip")
+            page.locator("#bt-rematch").wait_for(state="visible", timeout=20000)
+            e1 = BT.battle(my_snap, friend_snap, 1)
+            check(banner_result(page) == ("win" if e1["winner"] == "a" else "lose") and f"in {e1['rounds']} rounds" in page.inner_text("#bt-winner"), "rematch is a different, deterministic fight (nonce 1) and matches Python")
+            check(st["battles"]["wins"] + st["battles"]["losses"] == 1 and saved_state(page)["battles"]["wins"] + saved_state(page)["battles"]["losses"] == 2, "the rematch was recorded too")
+            page.click("#bt-new")
+            page.fill("#bt-user", "@Torvalds")
+            page.click("#bt-wild-form button")
+            page.wait_for_selector("#bt-arena:not([hidden])")
+            page.click("#bt-skip")
+            page.locator("#bt-rematch").wait_for(state="visible", timeout=20000)
+            wild = BT.battle(my_snap, BT.wild_snapshot("torvalds", 3), 0)
+            check(banner_result(page) == ("win" if wild["winner"] == "a" else "lose"), "a wild @torvalds fight matches Python")
+            check("wild" in page.inner_text("#bt-sub-b") and wild["b"]["name"] in page.inner_text("#bt-name-b"), "the wild opponent is labelled")
+            page.click("#bt-share")
+            check("?b=GM1-" in page.input_value("#bt-shareurl") and page.is_visible("#bt-sharebox"), "Share result gives text with my challenge link")
+
+            print("  the daily reward cap (an adult always beats a neglected baby)")
+            page.click("#bt-new")
+            wins0 = saved_state(page)["battles"]["wins"]
+            page.fill("#bt-code", baby_code)
+            page.click("#bt-code-form button")
+            page.wait_for_selector("#bt-arena:not([hidden])")
+            rewarded = []
+            for i in range(6):
+                page.click("#bt-skip")
+                page.locator("#bt-rematch").wait_for(state="visible", timeout=20000)
+                check(banner_result(page) == "win", f"adult beats the neglected baby (fight {i + 1})") if i in (0, 5) else None
+                rewarded.append("proud" in page.inner_text("#bt-say"))
+                if i < 5:
+                    page.click("#bt-rematch")
+                    page.wait_for_timeout(250)
+            stc = saved_state(page)
+            check(stc["day"]["battle_wins"] == 3 and stc["battles"]["wins"] == wins0 + 6, f"rewarded wins stop at 3 a day, all wins still count ({stc['day']['battle_wins']}, {stc['battles']['wins']} wins)")
+            check(sum(rewarded) <= 3 and rewarded[-1] is False and "Bonus limit" in page.inner_text("#bt-say"), f"the 4th+ win says the bonus limit is reached ({rewarded})")
+            check("0 of 3" in page.inner_text("#bt-record"), "the screen shows no bonus wins left today")
+
+            print("  back to the pet, reload, challenge links")
+            page.click("#bt-back")
+            page.wait_for_selector("#play-view:not([hidden])")
+            check(page.is_visible("#btn-battle") and not page.is_visible("#battle-view"), "Back returns to the pet")
+            saved = saved_state(page)
+            page.reload()
+            page.wait_for_selector("#play-view:not([hidden])")
+            page.click("#btn-battle")
+            page.wait_for_selector("#battle-view:not([hidden])")
+            rec = saved["battles"]
+            check(f"Record: {rec['wins']} wins" in page.inner_text("#bt-record"), "the record survives a reload")
+            page.click("#bt-back")
+            page.wait_for_selector("#play-view:not([hidden])")
+            page.goto(BASE + "?b=" + friend_code)
+            page.wait_for_selector("#battle-view:not([hidden])")
+            check("Zed" in page.inner_text("#bt-challenge") and page.input_value("#bt-code") == friend_code, "a ?b= challenge link opens the arena with the code filled in")
+            page.goto(BASE)
+            page.wait_for_selector("#play-view:not([hidden])")
+            ctx5 = browser.new_context(viewport={"width": 1100, "height": 900})
+            pg5 = ctx5.new_page()
+            watch(pg5)
+            pg5.goto(BASE + "?b=" + friend_code)
+            pg5.wait_for_selector("#hatch-view:not([hidden])")
+            check("challenged" in pg5.inner_text("#hatch-note"), "a challenge link before hatching explains what to do")
+            pg5.fill("#in-user", "challenger1")
+            pg5.click("#hatch-form button[type=submit]")
+            pg5.wait_for_selector("#battle-view:not([hidden])", timeout=25000)
+            check(pg5.input_value("#bt-code") == friend_code and "Zed" in pg5.inner_text("#bt-challenge"), "after hatching, the challenge is waiting in the arena")
+            pg5.click("#bt-code-form button")
+            pg5.wait_for_selector("#bt-arena:not([hidden])")
+            pg5.click("#bt-skip")
+            pg5.locator("#bt-rematch").wait_for(state="visible", timeout=20000)
+            st5 = saved_state(pg5, "challenger1")
+            check(st5["battles"]["wins"] + st5["battles"]["losses"] == 1, "a baby can take the challenge (and is a heavy underdog vs an adult)")
+            check(banner_result(pg5) == "lose", "baby vs adult friend: the baby loses")
+            ctx5.close()
+
             print("moods")
             st = json.loads(page.evaluate("localStorage.getItem('git-monster:v1:razakworkemail')"))
             for tag, stats in (("happy", (15, 95, 95)), ("hungry", (90, 60, 55)), ("dirty", (30, 10, 50)), ("sad", (60, 40, 15))):
@@ -264,6 +409,22 @@ def main():
             overflow = pg4.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1")
             check(not overflow, "no horizontal scroll on a 390px phone")
             check(pg4.inner_text("#mon-name") == "Pingu", "custom monster name is used")
+            print("  mobile battle")
+            pg4.tap("#btn-battle")
+            pg4.wait_for_selector("#battle-view:not([hidden])")
+            pg4.screenshot(path=os.path.join(SHOTS, "web-battle-mobile-setup.png"), full_page=True)
+            pg4.fill("#bt-user", "octocat")
+            pg4.tap("#bt-wild-form button")
+            pg4.wait_for_selector("#bt-arena:not([hidden])")
+            pg4.wait_for_timeout(3400)
+            pg4.screenshot(path=os.path.join(SHOTS, "web-battle-mobile.png"), full_page=True)
+            pg4.tap("#bt-skip")
+            pg4.locator("#bt-rematch").wait_for(state="visible", timeout=20000)
+            pg4.wait_for_timeout(1300)
+            pg4.screenshot(path=os.path.join(SHOTS, "web-battle-mobile-ko.png"), full_page=True)
+            overflow = pg4.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1")
+            check(not overflow, "no horizontal scroll in the battle arena on a 390px phone")
+            check(pixels_in(pg4, "bt-ca") > 100 and pixels_in(pg4, "bt-cb") > 100, "both monsters are drawn on the phone arena")
             ctx4.close()
             browser.close()
     finally:
