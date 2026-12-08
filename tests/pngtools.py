@@ -7,7 +7,7 @@ CHROME = "google-chrome"
 
 
 def html_to_png(html, out_png, width, height):
-    with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False) as f:
+    with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as f:
         f.write(html)
         path = f.name
     subprocess.run([CHROME, "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",

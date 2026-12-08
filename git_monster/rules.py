@@ -9,7 +9,6 @@ import random
 from datetime import datetime, timedelta, timezone
 
 from . import config as C
-from .forms import FORMS, children
 
 
 def iso(dt):
@@ -49,7 +48,6 @@ def new_state(seed, name, now):
         "stats": dict(C.START_STATS),
         "growth": 0.0,
         "stage": 0,                       # index into config.STAGES
-        "lineage": [],                    # chosen form ids, e.g. ["puff", "fuzzhorn"]
         "stage_stats": {"hours": 0.0, "hap_hours": 0.0, "xp_start": 0.0},
         "day": {"date": now.strftime("%Y-%m-%d"), "food": 0, "scrub": 0, "xp": 0.0},
         "totals": {"commits": 0, "feeds": 0, "cleans": 0},
@@ -58,9 +56,15 @@ def new_state(seed, name, now):
     }
 
 
-def form_of(state):
-    """The id of the current form, or None while it is still an egg."""
-    return state["lineage"][-1] if state["lineage"] else None
+def title_at(state, stage):
+    """The random title for a stage, e.g. 'Gloom Stalker' (the care during that stage tints the adjective)."""
+    from .genome import title_for
+    ev = state["evolutions"][stage - 1] if 0 < stage <= len(state["evolutions"]) else {"happiness": 0.6}
+    return title_for(state["seed"], stage, ev["happiness"])
+
+
+def title_of(state):
+    return title_at(state, state["stage"])
 
 
 def add_log(state, now, text):
@@ -158,47 +162,20 @@ def stage_report(state):
     return clamp(happy, 0, 1), clamp(pace, 0, 1)
 
 
-def choose_form(seed, stage_idx, parent_id, happy, pace):
-    """Pick the next form: weighted by care, plus a seeded dice roll.
-
-    weight = 1 + AFFINITY_STRENGTH * closeness^2   (see config.py)
-    The "1 +" means every branch is always possible (so it is never fully
-    predictable); the closeness term makes the form that matches your care
-    much more likely. The dice roll is seeded, so it never changes on re-render.
-    Returns (form_id, {form_id: weight}).
-    """
-    options = children(parent_id)
-    weights = {}
-    for fid in options:
-        ah, ap = FORMS[fid]["aff"]
-        distance = math.hypot(happy - ah, pace - ap)
-        closeness = max(0.0, 1 - distance / C.AFFINITY_RADIUS)
-        weights[fid] = 1 + C.AFFINITY_STRENGTH * closeness ** 2
-    roll = seeded_rng(seed, f"stage{stage_idx}").random() * sum(weights.values())
-    acc = 0.0
-    for fid in options:
-        acc += weights[fid]
-        if roll <= acc:
-            return fid, weights
-    return options[-1], weights
-
-
 def maybe_evolve(state, now):
+    """Evolve when growth passes a threshold. There is no form to pick: the care during the stage is
+    recorded and later pushes the monster's random traits (size, bulk, spikes, brightness, posture)."""
     events = []
     while state["stage"] < len(C.STAGES) - 1 and state["growth"] >= C.GROWTH_AT[state["stage"] + 1]:
         happy, pace = stage_report(state)
-        parent = form_of(state) or "egg"
-        fid, weights = choose_form(state["seed"], state["stage"] + 1, parent, happy, pace)
         state["stage"] += 1
-        state["lineage"].append(fid)
         state["stage_stats"] = {"hours": 0.0, "hap_hours": 0.0, "xp_start": state["growth"]}
-        text = (f"Evolved into {FORMS[fid]['name']} ({C.STAGES[state['stage']]})! "
-                f"happiness {happy:.0%}, pace {pace:.0%}")
-        add_log(state, now, text)
         state["evolutions"].append({
-            "at": iso(now), "stage": C.STAGES[state["stage"]], "form": fid,
-            "happiness": round(happy, 3), "pace": round(pace, 3),
-            "weights": {k: round(v, 2) for k, v in weights.items()}})
+            "at": iso(now), "stage": C.STAGES[state["stage"]],
+            "happiness": round(happy, 3), "pace": round(pace, 3)})
+        text = (f"Evolved into a {C.STAGES[state['stage']]}: {title_of(state)}! "
+                f"(care while growing: happiness {happy:.0%}, pace {pace:.0%})")
+        add_log(state, now, text)
         events.append(text)
     return events
 

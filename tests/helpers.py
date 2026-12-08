@@ -6,7 +6,6 @@ from datetime import datetime, timedelta, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from git_monster import art, rules  # noqa: E402
-from git_monster.forms import FORMS  # noqa: E402
 
 T0 = datetime(2026, 11, 1, tzinfo=timezone.utc)
 
@@ -19,18 +18,12 @@ def grow(seed, days=30, per_day=3, msg="fix: tidy up", name=None, stop_stage=Non
     return s
 
 
-def force(seed, fid, stats=None, growth=None):
-    """A state sitting in form `fid` (with a plausible history) for gallery shots."""
-    s = rules.new_state(seed, None, T0)
-    chain = []
-    f = fid
-    while f != "egg":
-        chain.append(f)
-        f = FORMS[f]["parent"]
-    s["lineage"] = chain[::-1]
-    s["stage"] = len(chain)
-    s["growth"] = growth if growth is not None else [0, 10, 45, 120][s["stage"]] + 5
-    s["evolutions"] = [{"at": "x", "stage": "", "form": f, "happiness": 0.75, "pace": 0.7, "weights": {}} for f in s["lineage"]]
+def force(seed, stage=3, stats=None, care=(0.75, 0.7), growth=None, name=None):
+    """A state sitting at `stage` (1 baby, 2 teen, 3 adult) that was raised with `care` = (happiness, pace)."""
+    s = rules.new_state(seed, name, T0)
+    s["stage"] = stage
+    s["growth"] = growth if growth is not None else [0, 10, 45, 120][stage] + 5
+    s["evolutions"] = [{"at": "x", "stage": "", "happiness": care[0], "pace": care[1]} for _ in range(stage)]
     if stats:
         s["stats"].update(stats)
     return s

@@ -44,17 +44,11 @@ GROWTH_DIRT_LIMIT = 30    # "filthy" means cleanliness below this
 STAGES = ("egg", "baby", "teen", "adult")
 GROWTH_AT = (0, 10, 45, 120)
 
-# ---- Evolution -----------------------------------------------------------
+# ---- Evolution / care -----------------------------------------------------
 # "Pace" compares your growth speed in a stage with this reference (growth/hour),
 # roughly what you get from daily commits plus decent care.
 PACE_REFERENCE = 0.3
-# How strongly your care steers the choice. 0 = pure dice roll.
-# Each form likes a (happiness, pace) point. distance = how far your care was from it.
-#   closeness = max(0, 1 - distance / AFFINITY_RADIUS)     (1 = perfect match)
-#   weight    = 1 + AFFINITY_STRENGTH * closeness**2
-# A perfect match is ~9x as likely as a far-off one, but every branch stays possible.
-AFFINITY_STRENGTH = 8.0
-AFFINITY_RADIUS = 1.2
+# (There are no fixed forms any more: the care during each stage is recorded and pushes the random look.)
 
 # ---- Starting stats ------------------------------------------------------
 START_STATS = {"hunger": 30.0, "cleanliness": 80.0, "happiness": 70.0}

@@ -60,12 +60,12 @@ def commit(repo, when, msg):
 
 def snapshot_html(cards, cols=2):
     cells = "".join(f"<div style='margin:6px'>{c}</div>" for c in cards)
-    return (f"<html><body style='margin:0;padding:10px;background:#02020a'>"
+    return (f"<html><head><meta charset='utf-8'></head><body style='margin:0;padding:10px;background:#02020a'>"
             f"<div style='display:grid;grid-template-columns:repeat({cols},580px)'>{cells}</div></body></html>")
 
 
 def card(repo):
-    with open(os.path.join(repo, "output", "card.svg")) as f:
+    with open(os.path.join(repo, "output", "card.svg"), encoding="utf-8") as f:
         return f.read()
 
 
@@ -106,12 +106,17 @@ def run_scenario(name, seed, days, commits_per_day, tidy_every, care, label):
     final = card(repo)
     st = state(repo)
     for e in st["evolutions"]:
-        print(f"    {e['at']} -> {e['form']:<12} happiness {e['happiness']:.2f} pace {e['pace']:.2f} weights {e['weights']}")
-    print(f"[{name}] seed={seed} {days}d -> stage {st['stage']} lineage {st['lineage']} growth {st['growth']:.1f} "
+        print(f"    {e['at']} -> {e['stage']:<6} happiness {e['happiness']:.2f} pace {e['pace']:.2f}")
+    print(f"[{name}] seed={seed} {days}d -> stage {st['stage']} growth {st['growth']:.1f} "
           f"stats { {k: round(v) for k, v in st['stats'].items()} }")
     if st["stage"] != last_stage or len(cards) == 1:
         cards.append(final)
     return repo, cards, st
+
+
+def titles(st):
+    from git_monster import rules
+    return [rules.title_at(st, i) for i in range(1, st['stage'] + 1)]
 
 
 def monster_stats(repo, now):
@@ -134,28 +139,28 @@ def main():
     results = {}
     # 1. Good care: daily commits, tidy commits, feed/clean when needed
     repo, cards, st = run_scenario("good-care", "razakworkemail", 30, lambda d: 3, 3, "good", "good")
-    save_sheet(cards, "evolution-good-care.png"); results["good"] = st["lineage"]
+    save_sheet(cards, "evolution-good-care.png"); results["good"] = titles(st)
     # 2. Neglect: one commit every 4th day, never fed or cleaned
     repo, cards, st = run_scenario("neglect", "razakworkemail", 60, lambda d: 1 if d % 4 == 0 else 0, 0, "none", "neglect")
-    save_sheet(cards, "evolution-neglect.png"); results["neglect"] = st["lineage"]
+    save_sheet(cards, "evolution-neglect.png"); results["neglect"] = titles(st)
     # 2b. Abandoned: 3 days of enthusiastic commits, then never touched again
     repo, cards, st = run_scenario("abandoned", "razakworkemail", 130, lambda d: 4 if d < 3 else 0, 0, "none", "abandoned")
-    save_sheet(cards, "evolution-abandoned.png"); results["abandoned"] = st["lineage"]
+    save_sheet(cards, "evolution-abandoned.png"); results["abandoned"] = titles(st)
     # 3. Pampered but lazy: no commits at all; RG feeds and cleans by hand every day
     repo, cards, st = run_scenario("pampered", "razakworkemail", 40, lambda d: 0, 0, "hand", "hand")
-    save_sheet(cards, "evolution-pampered-no-commits.png"); results["pampered"] = st["lineage"]
+    save_sheet(cards, "evolution-pampered-no-commits.png"); results["pampered"] = titles(st)
     # 4. Workaholic: lots of commits but never any tidy ones and never cleans
     repo, cards, st = run_scenario("workaholic", "razakworkemail", 40, lambda d: 6, 0, "none", "work")
-    save_sheet(cards, "evolution-workaholic-never-cleans.png"); results["workaholic"] = st["lineage"]
+    save_sheet(cards, "evolution-workaholic-never-cleans.png"); results["workaholic"] = titles(st)
     # 5. Same good care, different seed -> different monster (colour and maybe form)
     for seed in ("alice", "bob-the-builder", "zed"):
         repo, cards, st = run_scenario("good-" + seed, seed, 30, lambda d: 3, 3, "good", "good")
-        results["good:" + seed] = st["lineage"]
+        results["good:" + seed] = titles(st)
         save_sheet([cards[-1]], f"seed-{seed}.png", 1)
     # 6. Neglect with other seeds: the same bad care can still roll different monsters
     for seed in ("alice", "zed"):
         repo, cards, st = run_scenario("neglect-" + seed, seed, 80, lambda d: 1 if d % 4 == 0 else 0, 0, "none", "neglect")
-        results["neglect:" + seed] = st["lineage"]
+        results["neglect:" + seed] = titles(st)
         save_sheet(cards, f"evolution-neglect-seed-{seed}.png")
     print(json.dumps(results, indent=1))
 

@@ -17,7 +17,6 @@ import sys
 from datetime import datetime, timezone
 
 from . import art, config as C, rules
-from .forms import FORMS
 from .gitdata import commits_between
 
 
@@ -52,9 +51,7 @@ def bar(v, good_high=True):
 
 def show(state):
     s = state["stats"]
-    fid = rules.form_of(state)
-    what = f"{FORMS[fid]['name']} ({C.STAGES[state['stage']]})" if fid else "Egg"
-    print(f"{state['name']} the {what}")
+    print(f"{state['name']} the {rules.title_of(state)} ({C.STAGES[state['stage']]})")
     print(f"  Happiness   {bar(s['happiness'])}")
     print(f"  Hunger      {bar(s['hunger'])}   (lower is better)")
     print(f"  Cleanliness {bar(s['cleanliness'])}")
@@ -80,9 +77,9 @@ def sync(repo, state, now, watch):
 def render(repo, state, out_dir, caption="", images=False):
     """Write the animated pixel SVG + status card, and a PNG and GIF of the sprite if Pillow is installed."""
     os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, "monster.svg"), "w") as f:
+    with open(os.path.join(out_dir, "monster.svg"), "w", encoding="utf-8") as f:
         f.write(art.monster_svg(state))
-    with open(os.path.join(out_dir, "card.svg"), "w") as f:
+    with open(os.path.join(out_dir, "card.svg"), "w", encoding="utf-8") as f:
         f.write(art.card_svg(state, caption))
     if not images:
         return

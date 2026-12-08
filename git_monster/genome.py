@@ -1,34 +1,57 @@
 """The monster's DNA: everything about its look that comes from the SEED.
 
-Like git-bonsai, the seed (your GitHub username) is the one thing you can't change.
-It decides:
-  * the colours: a hue, a contrasting accent and a neon glow colour
-  * the body plan (biped / beast / serpent / wisp)
-  * the signature parts: head, horns, wings, tail, eyes, markings
-  * its proportions and its name
-These stay the same through every evolution, so each stage looks like a
-younger / older version of the same creature (family resemblance).
+There are no hand-designed monsters. Like git-bonsai, the seed (your GitHub username)
+rolls a long list of independent traits ("axes") and the creature generator assembles
+whatever comes out: body shape, head shape, face, horns, arms, legs, wings, tail, markings,
+colours... Only the EGG is hand-drawn.
 
-What changes between stages is how BIG and FIERCE those parts are (see creature.py).
-Same seed -> same genome, always (we use sha256, never Python's random hash()).
+    torso x head x eyes x mouth x top x arms x legs x wings x tail x armour x marking
+    x palette harmony x proportions   ->  millions of combinations
+
+Same seed -> same genome, always (sha256, never Python's randomised hash()).
+The genome never changes while the monster grows. Care only pushes *traits* on top
+(size, bulk, spikes, brightness, posture, grime), see creature.traits_for().
 """
 import colorsys
 
 from .rules import seeded_rng
 
-PLANS = ["biped", "biped", "beast", "beast", "serpent", "wisp"]     # (listed twice = more common)
-HEADS = ["wedge", "skull", "snout", "crown"]
-HORNS = ["swept", "ram", "antler", "spear", "crown", "blade"]
-WINGS = ["bat", "blade", "ghost", "fin"]
-TAILS = ["whip", "blade", "fan", "flame", "scorpion", "club"]
-EYES = ["slit", "visor", "cyclops", "triple"]
-MARKINGS = ["runes", "stripes", "circuit", "scales", "chevrons"]
+TORSOS = ["egg", "barrel", "vtaper", "pear", "slim", "diamond", "blob", "bell"]
+HEADS = ["round", "square", "wedge", "oval", "skull", "bucket", "pointy", "toad"]
+EYE_COUNTS = [1, 2, 2, 2, 2, 3, 4]
+EYE_STYLES = ["angry", "angry", "slit", "slit", "orb", "hollow", "visor", "round"]
+MOUTHS = ["none", "fangs", "grin", "maw", "beak", "tusks", "mandibles", "smirk"]
+TOPS = ["none", "horns", "ram", "antlers", "unicorn", "cat_ears", "long_ears", "frill", "mohawk", "antennae", "crown", "halo"]
+SIDES = ["none", "none", "ear_fins", "cheek_spikes", "side_horns"]
+ARMS = ["none", "stub", "claw", "blade", "fist", "tentacle", "four", "raised"]
+LEGS = ["stub2", "long2", "spider4", "tentacles", "coil", "float", "golem", "digit2"]
+WINGS = ["none", "none", "bat", "blade", "butterfly", "ghost", "fins"]
+TAILS = ["none", "whip", "spade", "flame", "club", "fan", "scorpion"]
+ARMOURS = ["none", "none", "pauldrons", "chest_gem", "ribs", "belly"]
+MARKINGS = ["none", "stripes", "spots", "runes", "chevrons", "scales", "circuit", "freckles"]
+HARMONIES = ["analogous", "complement", "triad", "split", "mono"]
+FX = ["sparkle", "ember", "bubble", "mote", "shard"]
+HORN_TONES = ["bone", "glow", "dark"]
 
 # Name pieces: a start, an optional middle and an ending, glued together.
 N_START = ["Vex", "Zar", "Kyr", "Nyx", "Mor", "Syl", "Thal", "Ash", "Dra", "Ish", "Vor", "Kael", "Xan",
-           "Ryn", "Orv", "Zeph", "Lyr", "Bael", "Cyn", "Tor", "Rav", "Eld", "Sol", "Umb"]
-N_MID = ["", "", "a", "o", "i", "ra", "ve", "ko", "zu", "ni"]
-N_END = ["ax", "ara", "on", "ith", "yx", "ael", "ora", "ex", "is", "ak", "ur", "ia", "oth", "yn", "essa", "iel"]
+           "Ryn", "Orv", "Zeph", "Lyr", "Bael", "Cyn", "Tor", "Rav", "Eld", "Sol", "Umb", "Gri", "Pyr",
+           "Quo", "Fen", "Hex", "Jax", "Lum", "Skor"]
+N_MID = ["", "", "a", "o", "i", "ra", "ve", "ko", "zu", "ni", "lo", "mi"]
+N_END = ["ax", "ara", "on", "ith", "yx", "ael", "ora", "ex", "is", "ak", "ur", "ia", "oth", "yn", "essa", "iel",
+         "ox", "ek", "umi", "aro"]
+
+# A random title per stage. The adjective follows how well it was looked after (see title_for).
+T_ADJ = {
+    "high": ["Radiant", "Gleaming", "Blazing", "Regal", "Gilded", "Shining", "Fierce", "Storm-crowned"],
+    "mid": ["Wild", "Restless", "Cunning", "Feral", "Stormborn", "Hungry", "Wandering", "Iron"],
+    "low": ["Gloom", "Hollow", "Wretched", "Grim", "Forsaken", "Ashen", "Dusk", "Rust"],
+}
+T_NOUN = {
+    1: ["Hatchling", "Whelp", "Sparkling", "Spawnling", "Cub", "Imp"],
+    2: ["Stalker", "Prowler", "Raider", "Drifter", "Fang", "Brawler"],
+    3: ["Sovereign", "Warden", "Devourer", "Overlord", "Harbinger", "Colossus", "Wraith", "Oracle", "Reaver", "Sentinel"],
+}
 
 
 def hls_hex(h, l, s):
@@ -41,42 +64,76 @@ def make_name(seed):
     return rng.choice(N_START) + rng.choice(N_MID) + rng.choice(N_END)
 
 
+def title_for(seed, stage, happiness=0.6):
+    """'Gloom Stalker', 'Radiant Sovereign'... random from the seed + stage, tinted by care."""
+    if stage <= 0:
+        return "Runic Egg"
+    band = "high" if happiness >= 0.65 else ("mid" if happiness >= 0.4 else "low")
+    rng = seeded_rng(seed, f"title{stage}")
+    return f"{rng.choice(T_ADJ[band])} {rng.choice(T_NOUN[stage])}"
+
+
 def make_genome(seed):
-    """Build the full genome dict for a seed. Pure function: same seed, same result."""
+    """Roll every axis for a seed. Pure function: same seed, same result."""
     rng = seeded_rng(seed, "genome")
-    hue = rng.random() * 360
-    accent = (hue + rng.choice([140, 160, 180, 200, 220])) % 360       # contrasting accent
-    glow = (accent + rng.uniform(-18, 18)) % 360                       # neon glow
-    horn_tone = rng.choice(["bone", "glow", "dark"])
-    # A small, limited palette like a real sprite: 3 body shades (hue-shifted: shadows lean
-    # cooler, highlights lean warmer), 2 accent shades, 1 neon glow, 1 outline, 1 white-hot spot.
-    pal = {
-        "OUT": hls_hex(hue + 12, 0.07, 0.40),
-        "B_D": hls_hex(hue - 16, 0.24, 0.42),
-        "B_M": hls_hex(hue, 0.40, 0.48),
-        "B_L": hls_hex(hue + 16, 0.62, 0.55),
-        "ACC": hls_hex(accent, 0.74, 0.75),
-        "ACC_D": hls_hex(accent, 0.42, 0.60),
-        "GLOW": hls_hex(glow, 0.58, 1.0),
-        "HI": hls_hex(glow, 0.93, 0.9),
+    r = rng
+    hue = r.random() * 360
+    harmony = r.choice(HARMONIES)
+    off = {"analogous": r.choice([-45, 45, 60]), "complement": 180 + r.choice([-15, 0, 15]),
+           "triad": r.choice([120, 240]), "split": r.choice([150, 210]), "mono": r.choice([-20, 20])}[harmony]
+    g = {
+        "seed": seed, "name": make_name(seed),
+        # --- colour ---
+        "hue": hue, "harmony": harmony, "accent_hue": (hue + off) % 360,
+        "glow_hue": (hue + r.choice([off, off + 60, 180, 90, 270])) % 360,
+        "sat": r.uniform(0.38, 0.72), "light": r.uniform(-0.04, 0.05),
+        "horn_tone": r.choice(HORN_TONES),
+        # --- body ---
+        "torso": r.choice(TORSOS), "torso_h": r.uniform(0.9, 1.3), "torso_w": r.uniform(0.82, 1.18),
+        "head": r.choice(HEADS), "head_s": r.uniform(0.8, 1.1), "head_ar": r.uniform(0.9, 1.25),
+        "neck": r.choice([0.15, 0.25, 0.35]),
+        # --- face ---
+        "eye_n": r.choice(EYE_COUNTS), "eye_style": r.choice(EYE_STYLES), "eye_s": r.uniform(0.9, 1.15),
+        "brow": r.choice([True, True, False]), "mouth": r.choice(MOUTHS), "nostrils": r.choice([True, False]),
+        # --- extras ---
+        "top": r.choice(TOPS), "top_s": r.uniform(0.8, 1.3), "side": r.choice(SIDES),
+        "arms": r.choice(ARMS), "arm_s": r.uniform(0.85, 1.25), "arm_pose": r.uniform(0.2, 1.0),
+        "legs": r.choice(LEGS), "leg_s": r.uniform(0.9, 1.35),
+        "wings": r.choice(WINGS), "wing_s": r.uniform(0.8, 1.15), "wing_tilt": r.uniform(0.5, 1.1),
+        "tail": r.choice(TAILS), "tail_side": r.choice([-1, 1]), "tail_s": r.uniform(0.8, 1.2),
+        "armour": r.choice(ARMOURS), "marking": r.choice(MARKINGS),
+        "fx": r.choice(FX),
+        "egg_runes": [[(r.uniform(-1, 1), r.uniform(-1, 1)) for _ in range(r.choice([3, 4, 5]))]
+                      for _ in range(r.choice([2, 3, 3, 4]))],
     }
+    return g
+
+
+# Discrete axes that change the SILHOUETTE or face (used for the variety check).
+DISTINCT_AXES = ["torso", "head", "eye_n", "eye_style", "mouth", "top", "side", "arms", "legs", "wings", "tail",
+                 "armour", "marking", "harmony", "horn_tone", "brow", "nostrils", "fx"]
+
+
+def genome_distance(a, b):
+    """How different two genomes are: number of discrete axes that differ + colour distance (0..1)."""
+    d = sum(1 for k in DISTINCT_AXES if a[k] != b[k])
+    dh = abs((a["hue"] - b["hue"] + 180) % 360 - 180) / 180
+    return d + dh
+
+
+def palette(g, dull=0.0, shine=0.0):
+    """The monster's colours. Care pushes them: neglect (`dull` 0..1) = washed-out and dark, `shine` 0..1 = vivid and bright."""
+    h, ah, gh = g["hue"], g["accent_hue"], g["glow_hue"]
+    s = g["sat"] * (1 - 0.6 * dull) * (1 + 0.18 * shine)
+    dl = g["light"] - 0.05 * dull + 0.04 * shine
+    sa = (0.8 - 0.35 * dull)
     return {
-        "seed": seed,
-        "hue": hue, "pal": pal,
-        "plan": rng.choice(PLANS),
-        "head": rng.choice(HEADS),
-        "horns": rng.choice(HORNS),
-        "horn_tone": horn_tone,
-        "wings": rng.choice(WINGS),
-        "tail": rng.choice(TAILS),
-        "eyes": rng.choice(EYES),
-        "marking": rng.choice(MARKINGS),
-        # proportions: small seeded wobbles so two monsters with the same parts still differ
-        "head_j": rng.uniform(0.95, 1.2), "limb_j": rng.uniform(0.9, 1.15),
-        "wing_j": rng.uniform(0.8, 1.1), "wing_tilt": rng.uniform(0.5, 1.15), "horn_j": rng.uniform(0.85, 1.25),
-        "tail_j": rng.uniform(0.9, 1.25),
-        "spike_n": rng.choice([3, 4, 5, 6]),
-        "egg_runes": [[(rng.uniform(-1, 1), rng.uniform(-1, 1)) for _ in range(rng.choice([3, 4, 5]))]
-                      for _ in range(rng.choice([2, 3, 3, 4]))],
-        "name": make_name(seed),
+        "OUT": hls_hex(h + 12, 0.07, 0.40),
+        "B_D": hls_hex(h - 16, 0.24 + dl, s * 0.9),
+        "B_M": hls_hex(h, 0.40 + dl, s),
+        "B_L": hls_hex(h + 16, 0.62 + dl, s * 1.05),
+        "ACC": hls_hex(ah, 0.74 + dl, sa),
+        "ACC_D": hls_hex(ah, 0.42 + dl, sa * 0.8),
+        "GLOW": hls_hex(gh, 0.58 + 0.04 * shine - 0.06 * dull, 1.0 - 0.3 * dull),
+        "HI": hls_hex(gh, 0.93, 0.9),
     }

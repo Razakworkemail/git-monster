@@ -39,45 +39,72 @@ def silhouette_ring(solid, lo, hi):
     return ring - solid
 
 
-def aura(g, T, solid, level, frame, size=64, powered=False):
-    """Glowing pixel aura. `level` 0..1 = how powered-up the monster is (happiness x stage)."""
+def _mixc(a, b, t):
+    ca = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
+    cb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#%02x%02x%02x" % tuple(int(ca[i] + (cb[i] - ca[i]) * t) for i in range(3))
+
+
+BG = "#2a2852"
+
+
+def aura(g, pal, solid, powered, shine, frame, stage, size=64):
+    """A subtle glow hugging the outline (only when the monster is happy) plus a few particles.
+
+    ring 1 = a solid, dim glow line just outside the dark outline; ring 2 = a faint checkerboard.
+    The ring breathes (frames 1 and 3 add ring 2). Particles are few and stay close to the body.
+    """
     out = {}
-    if level <= 0.05:
+    if not powered or stage == 0:
         return out
-    pal = g["pal"]
+    strength = 0.5 + 0.35 * shine
+    c1 = _mixc(pal["GLOW"], BG, 1 - 0.27 * strength)
+    c2 = _mixc(pal["GLOW"], BG, 1 - 0.15 * strength)
+    r2 = silhouette_ring(solid, 2, 2)
+    r3 = silhouette_ring(solid, 3, 3)
+    for (x, y) in r2:
+        if 0 <= x < size and 0 <= y < size:
+            out[(x, y)] = c1
+    if frame in (1, 3):
+        for (x, y) in r3:
+            if 0 <= x < size and 0 <= y < size and (x + y) % 2 == 0 and (x, y) not in out:
+                out[(x, y)] = c2
+    # a few particles (kind comes from the seed: sparkle, ember, bubble, mote or shard)
     rng = seeded_rng(g["seed"], "aura")
-    if powered:                                        # happy: a dithered glow hugging the silhouette
-        near = silhouette_ring(solid, 2, 2)
-        for (x, y) in near:
-            if 0 <= x < size and 0 <= y < size and (x + (frame // 2)) % 2 == 0 and y % 2 == 0:
-                out[(x, y)] = pal["ACC_D"] if level < 0.7 else pal["GLOW"]
     xs = [p[0] for p in solid]
     ys = [p[1] for p in solid]
     x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
-    n = int(2 + 5 * level)
-    arch = T["arch"]
+    n = 2 + (1 if shine > 0.5 else 0)
+    kind = g["fx"]
     for i in range(n):
-        px = rng.uniform(x0 - 5, x1 + 5)
-        py = rng.uniform(y0 - 4, y1)
+        side = rng.choice([-1, 1])
+        px = (x0 - 3 - rng.random() * 3) if side < 0 else (x1 + 3 + rng.random() * 3)
+        py = rng.uniform(y0 + (y1 - y0) * .05, y0 + (y1 - y0) * .75)
         ph = (frame + i) % 4
-        col = pal["GLOW"] if i % 2 else pal["ACC"]
-        if arch == "radiant":                          # twinkling four-point stars
-            if ph in (0, 1, 2):
-                cx, cy = int(px), int(py)
-                pts = [(cx, cy)] + ([(cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)] if ph == 1 else [])
-                for q in pts:
-                    out[q] = pal["HI"] if q == (cx, cy) else col
-        elif arch == "wild":                           # embers rising
-            for k in range(2):
-                out[(int(px), int(py - ph * 2) - k * 5)] = col
-        elif arch == "shadow":                         # drifting dark-violet motes
-            out[(int(px + math.sin((frame + i) * 1.6) * 1.5), int(py - ph))] = pal["ACC_D"]
-            out[(int(px + math.sin((frame + i) * 1.6) * 1.5) + 1, int(py - ph))] = pal["B_D"]
-        else:                                          # aquatic: little rising bubbles
+        col = pal["HI"] if i % 2 else pal["GLOW"]
+        if kind == "sparkle":
+            if ph != 3:
+                cx_, cy_ = int(px), int(py)
+                out[(cx_, cy_)] = pal["HI"]
+                if ph == 1:
+                    for q in ((cx_ - 1, cy_), (cx_ + 1, cy_), (cx_, cy_ - 1), (cx_, cy_ + 1)):
+                        out[q] = col
+        elif kind == "ember":
+            out[(int(px), int(py - ph * 2))] = col
+            out[(int(px), int(py - ph * 2) - 1)] = pal["ACC"]
+        elif kind == "bubble":
             bx, by = int(px), int(py - ph * 2)
             for q in ((bx, by - 1), (bx - 1, by), (bx + 1, by), (bx, by + 1)):
-                out[q] = col
-    return {p: c for p, c in out.items() if 0 <= p[0] < size and 0 <= p[1] < size}
+                out[q] = _mixc(col, BG, .35)
+        elif kind == "mote":
+            mx = int(px + math.sin((frame + i) * 1.6) * 1.5)
+            out[(mx, int(py - ph))] = pal["ACC"]
+            out[(mx + 1, int(py - ph))] = pal["ACC_D"]
+        else:                                              # shard: a tiny diamond
+            cx_, cy_ = int(px), int(py - ph % 2)
+            for q in ((cx_, cy_ - 1), (cx_ - 1, cy_), (cx_, cy_), (cx_ + 1, cy_), (cx_, cy_ + 1)):
+                out[q] = col if q == (cx_, cy_) else pal["ACC_D"]
+    return {p: c for p, c in out.items() if 0 <= p[0] < size and 0 <= p[1] < size and p not in solid}
 
 
 def shadow(cx, gy, rx, frame):

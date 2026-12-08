@@ -8,10 +8,9 @@
 from html import escape
 
 from . import config as C, effects as fx
-from .creature import STAGE_GRID, apply_markings, build_creature, build_egg, traits_for
-from .forms import FORMS
-from .genome import make_genome as _make_genome
-from .rules import form_of, mood, stage_report
+from .creature import apply_markings, build_creature, build_egg, traits_for
+from .genome import make_genome as _make_genome, palette as _palette
+from .rules import mood, title_at, title_of
 
 CANVAS = 64
 
@@ -41,21 +40,6 @@ def mix(a, b, t):
     return rgb_hex([ra[i] + (rb[i] - ra[i]) * t for i in range(3)])
 
 
-def archetype_palette(pal, arch):
-    """Nudge the seeded palette toward the archetype: shadow = darker, radiant = brighter."""
-    p = dict(pal)
-    if arch == "shadow":
-        for k in ("B_D", "B_M", "B_L"):
-            p[k] = mix(p[k], "#0b0b18", 0.35)
-    elif arch == "radiant":
-        for k in ("B_M", "B_L"):
-            p[k] = mix(p[k], "#fff4d0", 0.18)
-    elif arch == "aquatic":
-        for k in ("B_D", "B_M"):
-            p[k] = mix(p[k], "#0b3a5c", 0.22)
-    return p
-
-
 def mood_palette(pal, md):
     """Low energy: everything duller and darker, the glow fades to an ember."""
     p = dict(pal)
@@ -70,7 +54,7 @@ def mood_palette(pal, md):
 
 
 def history(state):
-    """Happiness and pace recorded at each evolution: they shape how the monster looks (deterministic)."""
+    """Happiness and pace recorded when it evolved into each stage: they shape how that stage looks (deterministic)."""
     out = {}
     for i, e in enumerate(state.get("evolutions", [])):
         out[i + 1] = {"happiness": e["happiness"], "pace": e["pace"]}
@@ -79,63 +63,52 @@ def history(state):
 
 def traits(state, md):
     stage = state["stage"]
-    fid = form_of(state)
-    look = FORMS[fid]["look"]
     hist = history(state).get(stage, {"happiness": 0.6, "pace": 0.6})
-    return traits_for(stage, look, hist, md)
+    return traits_for(stage, hist, md)
 
 
 def sprite_pixels(state, md, frame):
-    """The shaded sprite as {(x,y): palette key}, plus the blink/eye pixel set and grid size."""
+    """The shaded sprite as {(x,y): palette key}, its trait dict T and the sprite object."""
     g = genome_of(state)
     stage = state["stage"]
     if stage == 0:
-        frac = state["growth"] / C.GROWTH_AT[1]
-        sp = build_egg(g, frac)
-        col = sp.shade(g)
-    else:
-        key = (state["seed"], str(state.get("override")), stage, form_of(state), md["sad"], tuple(sorted(history(state).get(stage, {}).items())))
+        key = (state["seed"], 0, round(state["growth"] / C.GROWTH_AT[1], 1))
         if key not in _cache:
-            T = traits(state, md)
-            sp = build_creature(g, T)
-            col = sp.shade(g)
-            apply_markings(sp, col, g, T)
-            _cache[key] = (sp, col, T)
-        sp, col, T = _cache[key]
-    return sp, col
+            sp = build_egg(g, state["growth"] / C.GROWTH_AT[1])
+            _cache[key] = (sp, sp.shade(g), {"stage": 0, "neglect": 0.0, "shine": 0.0, "S": 24})
+        return _cache[key]
+    key = (state["seed"], str(state.get("override")), stage, md["sad"], tuple(sorted(history(state).get(stage, {}).items())))
+    if key not in _cache:
+        T = traits(state, md)
+        sp = build_creature(g, T)
+        col = sp.shade(g)
+        apply_markings(sp, col, g, T)
+        _cache[key] = (sp, col, T)
+    return _cache[key]
 
 
 def compose(state, frame=0):
-    """Draw one animation frame on the 64x64 canvas. Returns ({(x,y): '#hex'}, sprite info dict)."""
+    """Draw one animation frame on the 64x64 canvas. Returns ({(x,y): '#hex'}, info dict)."""
     md = mood(state)
     g = genome_of(state)
-    fid_ = form_of(state)
-    pal = mood_palette(archetype_palette(g["pal"], FORMS[fid_]["look"]["arch"]) if fid_ else g["pal"], md)
-    sp, col = sprite_pixels(state, md, frame)
+    stage = state["stage"]
+    st = state["stats"]
+    sp, col, T = sprite_pixels(state, md, frame)
+    pal = mood_palette(_palette(g, T["neglect"], T["shine"]), md)
     S = sp.W
     ox, oy = (CANVAS - S) // 2, CANVAS - S - 2
     bob = 1 if frame in (1, 3) else 0
     blink = frame == 3
-    stage = state["stage"]
-    st = state["stats"]
     solid = {(x + ox, y + oy + bob) for (x, y), k in col.items() if k != "OUT"}
     canvas = {}
-    # ground shadow (does not bob)
-    canvas.update(fx.shadow(CANVAS / 2, CANVAS - 3, max(5, S * 0.32), frame))
-    # aura: stronger for adults and happy monsters; the egg gets a faint glow
-    if md["sad"]:
-        level = 0.0
-    else:
-        level = (0.2 + 0.25 * stage) * (0.4 + 0.8 * st["happiness"] / 100)
-        if md["hungry"] or md["dirty"]:
-            level *= 0.5
-    T = {"arch": "radiant"} if stage == 0 else traits(state, md)
-    canvas.update(fx.aura(g, T, solid, level, frame, powered=md['happy'] and not (md['hungry'] or md['dirty'])))
-    # the sprite itself
+    floating = g["legs"] == "float" and stage > 0
+    canvas.update(fx.shadow(CANVAS / 2, CANVAS - 3, max(5, S * (0.2 if floating else 0.3)), frame))
+    powered = md["happy"] and not (md["hungry"] or md["dirty"]) and not md["sad"]
+    canvas.update(fx.aura(g, pal, solid, powered, T["shine"], frame, stage))
     for (x, y), k in col.items():
         c = pal[k]
         if blink and (x, y) in sp.eyes:
-            c = pal["B_D"]
+            c = pal["B_D"] if stage else c
         canvas[(x + ox, y + oy + bob)] = c
     top = min(p[1] for p in solid)
     cxm = sum(p[0] for p in solid) / len(solid)
@@ -146,7 +119,7 @@ def compose(state, frame=0):
         canvas.update(fx.flies(cxm, top, frame, amount))
     if md["sad"] and stage > 0:
         canvas.update(fx.tears({(x + ox, y + oy + bob) for x, y in sp.eyes}, frame))
-    if md["hungry"] and frame in (0, 1, 2) or (md["hungry"] and frame == 3):
+    if md["hungry"]:
         canvas.update(fx.hungry_bubble(min(CANVAS - 12, int(cxm + S * 0.22)), max(0, top - 9 if stage else top - 10), frame))
     return canvas, {"pal": pal}
 
@@ -245,12 +218,15 @@ def _stars(seed, color):
 
 def card_svg(state, caption=""):
     g = genome_of(state)
-    pal = g["pal"]
+    pal = compose(state, 0)[1]["pal"]
     s = state["stats"]
     stage = state["stage"]
-    fid = form_of(state)
-    form_name = FORMS[fid]["name"] if fid else "Runic Egg"
-    arch = FORMS[fid]["look"]["arch"].upper() if fid else "UNHATCHED"
+    form_name = title_of(state)
+    if stage == 0:
+        arch = "UNHATCHED"
+    else:
+        hp = history(state).get(stage, {"happiness": 0.6})["happiness"]
+        arch = "BRIGHT" if hp >= 0.65 else ("STEADY" if hp >= 0.4 else "DULL")
     frames = [compose(state, f)[0] for f in range(4)]
     sprite = (f'<svg x="16" y="22" width="256" height="256" viewBox="0 0 64 64" shape-rendering="crispEdges">'
               f'<rect width="64" height="64" fill="#2a2852"/><rect y="40" width="64" height="24" fill="#26244b"/>'
@@ -263,9 +239,12 @@ def card_svg(state, caption=""):
     else:
         prog, glabel = 1.0, f'GROWTH {state["growth"]:.0f} MAX'
     glow = pal["GLOW"]
-    lineage = " > ".join(["EGG"] + [FORMS[f]["name"].upper() for f in state["lineage"]])
-    if len(lineage) > 40:                 # keep it inside the card
-        lineage = lineage[6:]
+    badge = f"{arch} · {C.STAGES[stage].upper()}"
+    chain = ["EGG"] + [title_at(state, i).upper() for i in range(1, stage + 1)]
+    lineage = " > ".join(chain)
+    while len(lineage) > 44 and len(chain) > 1:      # keep it inside the card: drop the oldest stages
+        chain = chain[1:]
+        lineage = "... > " + " > ".join(chain)
     cap = f'<text x="296" y="274" font-size="11" fill="#ffd166" font-weight="700">{escape(caption)}</text>' if caption else ""
     mono = 'font-family="\'Courier New\',Courier,monospace" font-weight="700"'
     lbl = lambda y, t: f'<text x="296" y="{y}" font-size="11" fill="#9aa0d8" {mono}>{t}</text>'
@@ -280,8 +259,8 @@ def card_svg(state, caption=""):
         + sprite +
         f'<text x="296" y="42" font-size="24" fill="#ffffff">{escape(state["name"].upper())}</text>'
         f'<text x="296" y="62" font-size="13" fill="{glow}">{escape(form_name.upper())}</text>'
-        f'<rect x="296" y="70" width="{40 + len(arch) * 8}" height="15" fill="{pal["ACC_D"]}"/>'
-        f'<text x="302" y="82" font-size="11" fill="#ffffff">{arch}  ·  {C.STAGES[stage].upper()}</text>'
+        f'<rect x="296" y="70" width="{14 + 7 * len(badge)}" height="15" fill="{pal["ACC_D"]}"/>'
+        f'<text x="302" y="82" font-size="11" fill="#ffffff">{badge}</text>'
         + lbl(112, f'HAPPINESS {s["happiness"]:.0f}') + _seg_bar(296, 118, s["happiness"])
         + lbl(150, f'HUNGER {s["hunger"]:.0f}  (LOW IS GOOD)') + _seg_bar(296, 156, s["hunger"], False)
         + lbl(188, f'CLEANLINESS {s["cleanliness"]:.0f}') + _seg_bar(296, 194, s["cleanliness"])
