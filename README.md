@@ -1,5 +1,8 @@
 # 🐾 git-monster
 
+### 👉 [Play in your browser: razakworkemail.github.io/git-monster](https://razakworkemail.github.io/git-monster/)
+*(type a GitHub username, hatch your own monster: no install, no sign-in)*
+
 **A pixel-art monster that lives in your git repo, and it is YOURS alone.** It is generated at random
 from your username (the seed), your commits feed it, you feed and clean it yourself, and it
 evolves egg → baby → teen → adult. How well you look after it pushes its look: size, bulk,
@@ -18,6 +21,31 @@ every body, face, horn, wing, tail and colour is rolled from the username.*
 ![Egg to adult](screenshots/life-line-razakworkemail.png)
 
 *One username, egg to adult. Only the egg is hand-drawn; the hatched stages are generated.*
+
+## Play in your browser
+
+**https://razakworkemail.github.io/git-monster/** is the same game as a static web page (plain HTML, CSS and
+JavaScript in [`docs/`](docs), no build step, no frameworks, no tracking).
+
+* Type a GitHub username (and optionally a name): an egg hatches into **your** monster. The same name
+  always gives the same monster, **identical to the command-line version** (the JavaScript is a line-by-line
+  port, and `python3 tests/parity.py` proves it pixel by pixel).
+* **Feed**, **Clean** (same rules and cooldowns as the CLI), watch hunger, cleanliness and happiness change in
+  real time, and watch it evolve egg → baby → teen → adult (with a flashy moment).
+* **Feed with my commits** reads your public pushes from GitHub's open API (no login, no token). Tidy
+  commits (fix, test, docs...) clean it. GitHub allows 60 requests an hour per network without a token, and
+  its push list no longer includes commit counts, so the page opens the newest few pushes and counts one
+  commit per push for the rest.
+* **Share link** (`?u=<username>&name=<name>`) shows a preview of someone's monster; **Download card**
+  saves a PNG.
+* A clearly labelled **DEMO** section moves a pretend clock forward so you can see evolutions without waiting days.
+* The monster is saved in your browser only (`localStorage`). The web version hatches straight into a baby
+  (so you see the hatching at once), and it lowercases the username, so use the lowercase name as `--seed`
+  in the CLI to get the same monster.
+
+![The web version: hatching, feeding and evolving](screenshots/web-hatch-sequence.png)
+
+![The web version on a laptop](screenshots/web-play-adult.png)
 
 ## Quick start
 
@@ -152,6 +180,11 @@ git_monster/
   gitdata.py   reads commits with `git log`
   cli.py       the commands
 tests/         unit tests, end-to-end simulation, screenshot scripts
+docs/          the web version (GitHub Pages serves this folder)
+  index.html, style.css          the page
+  data.json                      shared tables, exported from the Python package (do not edit by hand)
+  js/                            a port of the generator + rules, github.js (commit feeding), app.js (the game screens)
+tools/export_data.py            writes docs/data.json from git_monster/ (run it after changing pools or config.py)
 examples/monster-workflow.yml   (inactive) GitHub Action example
 ```
 
@@ -174,6 +207,8 @@ python3 tests/simulate.py               # builds sample repos in /tmp, runs the 
 python3 tests/interaction.py            # the feed / clean screenshot
 python3 tests/variety.py 80             # how different are 80 random usernames? (closest pairs)
 python3 tests/gallery.py                # sprite sheets: 16-username grid, life line, care, moods
+python3 tests/parity.py                 # web version vs Python: same genomes, same names, identical pixels (needs node)
+python3 tests/web_e2e.py                # plays the web version in headless Chrome (needs: pip install playwright)
 ```
 
 Sprite sheets use Pillow, the card screenshots use headless Chrome (neither is needed to play).

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- No trackers, no analytics, no outside scripts. The only network call (besides this site's own files) is
+     GitHub's public API, and only when you press "Feed with my commits". -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Hatch a unique pixel-art monster from your GitHub username. Feed it, clean it, watch it evolve. Free, no sign-in.">
+<meta name="theme-color" content="#0d0c1f">
+<title>git-monster: hatch a pixel monster from your GitHub username</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%232a2852'/%3E%3Crect x='3' y='4' width='10' height='9' fill='%237cff6b'/%3E%3Crect x='4' y='6' width='3' height='3' fill='%23fff'/%3E%3Crect x='9' y='6' width='3' height='3' fill='%23fff'/%3E%3Crect x='5' y='7' width='1' height='2' fill='%23000'/%3E%3Crect x='10' y='7' width='1' height='2' fill='%23000'/%3E%3Crect x='3' y='2' width='2' height='2' fill='%237cff6b'/%3E%3Crect x='11' y='2' width='2' height='2' fill='%237cff6b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <h1><span class="logo" aria-hidden="true">&#9670;</span> git-monster</h1>
+    <p class="tagline">Your GitHub name hatches a one-of-a-kind pixel monster. Feed it, clean it, watch it evolve.</p>
+  </header>
+
+  <noscript><p class="note">This page needs JavaScript (it is a small game). Nothing is sent anywhere.</p></noscript>
+
+  <!-- 1. Hatch form -->
+  <section id="hatch-view" class="panel" hidden>
+    <h2>Hatch your egg</h2>
+    <div class="screen mini" id="hscreen"><canvas id="hsprite" width="64" height="64" aria-label="Your egg: its runes come from the name you type"></canvas></div>
+    <form id="hatch-form" autocomplete="off">
+      <label for="in-user">GitHub username <span class="hint">(or any word: the same word always makes the same monster)</span></label>
+      <input id="in-user" name="user" type="text" maxlength="39" placeholder="e.g. octocat" required spellcheck="false" autocapitalize="none">
+      <label for="in-name">Monster name <span class="hint">(optional, otherwise it gets a random one)</span></label>
+      <input id="in-name" name="name" type="text" maxlength="20" placeholder="leave empty for a random name" spellcheck="false">
+      <button class="btn primary" type="submit">Hatch my egg</button>
+    </form>
+    <p class="try">Try: <button type="button" class="chip" data-user="octocat">octocat</button>
+      <button type="button" class="chip" data-user="torvalds">torvalds</button>
+      <button type="button" class="chip" data-user="gaearon">gaearon</button>
+      <button type="button" class="chip" data-user="razakworkemail">razakworkemail</button></p>
+    <p id="saved-list" class="try" hidden>Your monsters: <span id="saved-chips"></span></p>
+  </section>
+
+  <!-- 2. Playing -->
+  <section id="play-view" class="play" hidden>
+    <div class="left">
+      <div id="screen" class="screen">
+        <canvas id="sprite" width="64" height="64" aria-label="Your monster"></canvas>
+        <canvas id="fx" aria-hidden="true"></canvas>
+        <div id="banner" class="banner" hidden></div>
+        <div id="pop" class="pop" hidden></div>
+      </div>
+      <p id="demo-badge" class="demo-badge" hidden></p>
+    </div>
+
+    <div class="right panel">
+      <div class="who">
+        <h2 id="mon-name">Monster</h2>
+        <p id="mon-title" class="title"></p>
+        <p id="mon-meta" class="meta"></p>
+      </div>
+
+      <div class="stats" id="stats">
+        <div class="stat"><span class="lbl">Hunger</span><div class="bar"><div id="bar-hunger" class="fill"></div></div><span id="val-hunger" class="val"></span></div>
+        <div class="stat"><span class="lbl">Cleanliness</span><div class="bar"><div id="bar-clean" class="fill"></div></div><span id="val-clean" class="val"></span></div>
+        <div class="stat"><span class="lbl">Happiness</span><div class="bar"><div id="bar-happy" class="fill"></div></div><span id="val-happy" class="val"></span></div>
+        <div class="stat"><span class="lbl">Growth</span><div class="bar"><div id="bar-growth" class="fill"></div></div><span id="val-growth" class="val"></span></div>
+      </div>
+      <p id="needs" class="needs" aria-live="polite"></p>
+
+      <div class="actions">
+        <button id="btn-feed" class="btn feed" type="button">Feed</button>
+        <button id="btn-clean" class="btn clean" type="button">Clean</button>
+        <button id="btn-commits" class="btn commits" type="button">Feed with my commits</button>
+      </div>
+      <p id="msg" class="msg" aria-live="polite">&nbsp;</p>
+
+      <div class="actions small">
+        <button id="btn-share" class="btn ghost" type="button">Copy share link</button>
+        <button id="btn-card" class="btn ghost" type="button">Download card (PNG)</button>
+        <button id="btn-switch" class="btn ghost" type="button">Other monster</button>
+      </div>
+      <div id="share-box" class="share-box" hidden>
+        <input id="share-url" type="text" readonly aria-label="Share link">
+      </div>
+
+      <details class="demo">
+        <summary><span class="tag">DEMO</span> Fast-forward the clock</summary>
+        <p class="hint">Real growth takes days. These buttons move a <b>pretend clock</b> forward so you can see evolutions now. They are only for fun and change your monster's saved age.</p>
+        <div class="actions small">
+          <button id="demo-6h" class="btn ghost" type="button">+6 hours</button>
+          <button id="demo-1d" class="btn ghost" type="button">+1 day</button>
+          <button id="demo-1w" class="btn ghost" type="button">+1 week</button>
+          <button id="demo-evolve" class="btn ghost" type="button">Grow up (perfect care)</button>
+        </div>
+      </details>
+
+      <h3>What happened</h3>
+      <ol id="log" class="log"></ol>
+    </div>
+  </section>
+
+  <!-- 3. Someone's shared link -->
+  <section id="preview-view" class="play" hidden>
+    <div class="left">
+      <div id="pscreen" class="screen">
+        <canvas id="psprite" width="64" height="64" aria-label="Preview of a shared monster"></canvas>
+      </div>
+    </div>
+    <div class="right panel">
+      <p class="meta">Someone shared this monster with you</p>
+      <h2 id="pname">Monster</h2>
+      <p id="ptitle" class="title"></p>
+      <div id="ptabs" class="tabs" role="tablist" aria-label="Life stages"></div>
+      <p class="hint">The look comes from the name <b id="pseed"></b> alone. How well you care for it nudges size, spikes and colours, so your own copy will grow up a little differently.</p>
+      <div class="actions">
+        <button id="btn-adopt" class="btn primary" type="button">Hatch this egg myself</button>
+        <button id="btn-own" class="btn ghost" type="button">Hatch my own</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel cli">
+    <h3>Prefer a terminal?</h3>
+    <p>The same monsters live in a tiny Python command line tool. Same name, same monster:</p>
+    <pre><code>pip install git+https://github.com/Razakworkemail/git-monster
+git-monster init --seed <span id="cli-seed">your-username</span>
+git-monster feed</code></pre>
+  </section>
+</main>
+
+<footer>
+  <p>Made by <a href="https://github.com/Razakworkemail">RG</a> &middot;
+    <a href="https://github.com/Razakworkemail/git-monster">source on GitHub</a> (MIT) &middot;
+    inspired by <a href="https://github.com/egorthinks/git-bonsai">git-bonsai</a> by egorthinks, where your code grows a tree.</p>
+  <p class="fine">No tracking, no cookies, no accounts. Your monster is saved only in this browser (localStorage). The one outside call is GitHub's public API, only when you press &ldquo;Feed with my commits&rdquo;.</p>
+</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -19,6 +19,13 @@ from .sprite import ACC, BODY, GHOST, GLOW, HORN, MEM, PLATE, Sprite
 
 STAGE_GRID = {1: 28, 2: 40, 3: 56}
 
+# Traits of each stage before care is applied (S = the sprite grid size in pixels).
+STAGE_BASE = {
+    1: dict(S=28, head=1.5, torso=.8, torso_w=.78, limb=.62, horn=.5, wing=0.0, tail=.6, armor=0.0, fill=.88, eyes=1.0),
+    2: dict(S=40, head=1.2, torso=.92, torso_w=.92, limb=.85, horn=.78, wing=.62, tail=.85, armor=.6, fill=.9, eyes=1.0),
+    3: dict(S=56, head=1.0, torso=1.0, torso_w=1.0, limb=1.0, horn=1.0, wing=1.0, tail=1.0, armor=1.0, fill=.94, eyes=1.0),
+}
+
 # ---- profiles: (t from top 0..1, half-width as a fraction of the maximum) ----------------
 TORSO_PROF = {
     "egg": [(0, .45), (.14, .82), (.42, 1), (.72, .95), (.93, .66), (1, .42)],
@@ -465,11 +472,7 @@ def traits_for(stage, hist, mood):
       happiness  -> shine (vivid colours, aura) or dull / hunched when neglected
       pace       -> size, bulk and spikes
     """
-    base = {
-        1: dict(S=28, head=1.5, torso=.8, torso_w=.78, limb=.62, horn=.5, wing=0.0, tail=.6, armor=0.0, fill=.88, eyes=1.0),
-        2: dict(S=40, head=1.2, torso=.92, torso_w=.92, limb=.85, horn=.78, wing=.62, tail=.85, armor=.6, fill=.9, eyes=1.0),
-        3: dict(S=56, head=1.0, torso=1.0, torso_w=1.0, limb=1.0, horn=1.0, wing=1.0, tail=1.0, armor=1.0, fill=.94, eyes=1.0),
-    }[stage]
+    base = STAGE_BASE[stage]
     care, pace = hist["happiness"], hist["pace"]
     T = dict(base)
     T["stage"] = stage

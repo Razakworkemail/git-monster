@@ -14,16 +14,20 @@ BODY, PLATE, HORN, MEM, GLOW, ACC, HI, OUT, FAR, GHOST = ("BODY", "PLATE", "HORN
 SHADED = {BODY, PLATE, HORN, MEM, FAR}
 
 
+HORN_RAMPS = {"bone": ("ACC", "ACC", "ACC_D"), "glow": ("HI", "GLOW", "ACC_D"), "dark": ("B_M", "B_D", "OUT")}
+RAMPS = {
+    BODY: ("B_L", "B_M", "B_D"),
+    PLATE: ("ACC", "ACC_D", "B_D"),
+    MEM: ("ACC", "ACC_D", "B_D"),
+    FAR: ("B_D", "B_D", "B_D"),
+}
+
+
 def ramps(g):
     """material -> (light, base, dark) palette keys. This is where the 'limited palette' is spent."""
-    horn = {"bone": ("ACC", "ACC", "ACC_D"), "glow": ("HI", "GLOW", "ACC_D"), "dark": ("B_M", "B_D", "OUT")}[g["horn_tone"]]
-    return {
-        BODY: ("B_L", "B_M", "B_D"),
-        PLATE: ("ACC", "ACC_D", "B_D"),
-        HORN: horn,
-        MEM: ("ACC", "ACC_D", "B_D"),
-        FAR: ("B_D", "B_D", "B_D"),
-    }
+    r = dict(RAMPS)
+    r[HORN] = HORN_RAMPS[g["horn_tone"]]
+    return r
 
 
 class Sprite:

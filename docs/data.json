@@ -1,0 +1,824 @@
+{
+ "config": {
+  "CLEAN_AMOUNT": 45,
+  "CLEAN_JOY": 3,
+  "CLEAN_MAX_DIRT": 85,
+  "COMMIT_FOOD": 8,
+  "COMMIT_FOOD_DAILY_CAP": 40,
+  "COMMIT_JOY": 2,
+  "COMMIT_XP": 1.0,
+  "COMMIT_XP_DAILY_CAP": 5,
+  "DIRT_PER_HOUR": 0.5,
+  "FEED_AMOUNT": 35,
+  "FEED_JOY": 4,
+  "FEED_MESS": 5,
+  "FEED_MIN_HUNGER": 15,
+  "GROWTH_AT": [
+   0,
+   10,
+   45,
+   120
+  ],
+  "GROWTH_DIRT_LIMIT": 30,
+  "GROWTH_HUNGER_LIMIT": 60,
+  "GROWTH_NEGLECT_FACTOR": 0.2,
+  "GROWTH_PER_HOUR": 0.1,
+  "HAPPY_TAU_HOURS": 12,
+  "HUNGER_PER_HOUR": 0.8,
+  "IGNORE_SUBJECTS": [
+   "chore: tend the monster"
+  ],
+  "PACE_REFERENCE": 0.3,
+  "SCRUB_AMOUNT": 6,
+  "SCRUB_DAILY_CAP": 30,
+  "SCRUB_WORDS": [
+   "fix",
+   "refactor",
+   "clean",
+   "tidy",
+   "lint",
+   "test",
+   "docs",
+   "chore",
+   "format",
+   "typo"
+  ],
+  "STAGES": [
+   "egg",
+   "baby",
+   "teen",
+   "adult"
+  ],
+  "START_STATS": {
+   "cleanliness": 80.0,
+   "happiness": 70.0,
+   "hunger": 30.0
+  },
+  "STEP_HOURS": 6
+ },
+ "creature": {
+  "HEAD_AR": {
+   "bucket": 1.05,
+   "oval": 0.85,
+   "pointy": 0.95,
+   "round": 1.0,
+   "skull": 0.95,
+   "square": 1.05,
+   "toad": 1.3,
+   "wedge": 1.0
+  },
+  "HEAD_PROF": {
+   "bucket": [
+    [
+     0,
+     0.86
+    ],
+    [
+     0.1,
+     1
+    ],
+    [
+     0.9,
+     1
+    ],
+    [
+     1,
+     0.84
+    ]
+   ],
+   "oval": [
+    [
+     0,
+     0.34
+    ],
+    [
+     0.12,
+     0.74
+    ],
+    [
+     0.4,
+     0.96
+    ],
+    [
+     0.72,
+     0.86
+    ],
+    [
+     0.93,
+     0.56
+    ],
+    [
+     1,
+     0.32
+    ]
+   ],
+   "pointy": [
+    [
+     0,
+     0.18
+    ],
+    [
+     0.3,
+     0.78
+    ],
+    [
+     0.55,
+     1
+    ],
+    [
+     0.82,
+     0.8
+    ],
+    [
+     1,
+     0.45
+    ]
+   ],
+   "round": [
+    [
+     0,
+     0.38
+    ],
+    [
+     0.12,
+     0.78
+    ],
+    [
+     0.36,
+     1
+    ],
+    [
+     0.68,
+     0.98
+    ],
+    [
+     0.9,
+     0.72
+    ],
+    [
+     1,
+     0.36
+    ]
+   ],
+   "skull": [
+    [
+     0,
+     0.52
+    ],
+    [
+     0.12,
+     0.92
+    ],
+    [
+     0.45,
+     1
+    ],
+    [
+     0.58,
+     0.84
+    ],
+    [
+     0.66,
+     0.62
+    ],
+    [
+     1,
+     0.56
+    ]
+   ],
+   "square": [
+    [
+     0,
+     0.72
+    ],
+    [
+     0.07,
+     0.96
+    ],
+    [
+     0.12,
+     1
+    ],
+    [
+     0.9,
+     1
+    ],
+    [
+     0.97,
+     0.88
+    ],
+    [
+     1,
+     0.66
+    ]
+   ],
+   "toad": [
+    [
+     0,
+     0.5
+    ],
+    [
+     0.14,
+     0.88
+    ],
+    [
+     0.45,
+     1
+    ],
+    [
+     0.8,
+     0.92
+    ],
+    [
+     1,
+     0.62
+    ]
+   ],
+   "wedge": [
+    [
+     0,
+     0.72
+    ],
+    [
+     0.1,
+     1
+    ],
+    [
+     0.42,
+     1
+    ],
+    [
+     0.78,
+     0.58
+    ],
+    [
+     1,
+     0.22
+    ]
+   ]
+  },
+  "LEG_H": {
+   "coil": 15,
+   "digit2": 13,
+   "float": 13,
+   "golem": 8,
+   "long2": 14,
+   "spider4": 12,
+   "stub2": 7,
+   "tentacles": 12
+  },
+  "STAGE_BASE": {
+   "1": {
+    "S": 28,
+    "armor": 0.0,
+    "eyes": 1.0,
+    "fill": 0.88,
+    "head": 1.5,
+    "horn": 0.5,
+    "limb": 0.62,
+    "tail": 0.6,
+    "torso": 0.8,
+    "torso_w": 0.78,
+    "wing": 0.0
+   },
+   "2": {
+    "S": 40,
+    "armor": 0.6,
+    "eyes": 1.0,
+    "fill": 0.9,
+    "head": 1.2,
+    "horn": 0.78,
+    "limb": 0.85,
+    "tail": 0.85,
+    "torso": 0.92,
+    "torso_w": 0.92,
+    "wing": 0.62
+   },
+   "3": {
+    "S": 56,
+    "armor": 1.0,
+    "eyes": 1.0,
+    "fill": 0.94,
+    "head": 1.0,
+    "horn": 1.0,
+    "limb": 1.0,
+    "tail": 1.0,
+    "torso": 1.0,
+    "torso_w": 1.0,
+    "wing": 1.0
+   }
+  },
+  "TOP_H": {
+   "antennae": 12,
+   "antlers": 14,
+   "cat_ears": 8,
+   "crown": 7,
+   "frill": 10,
+   "halo": 7,
+   "horns": 11,
+   "long_ears": 14,
+   "mohawk": 9,
+   "none": 0,
+   "ram": 9,
+   "unicorn": 12
+  },
+  "TORSO_PROF": {
+   "barrel": [
+    [
+     0,
+     0.72
+    ],
+    [
+     0.1,
+     0.96
+    ],
+    [
+     0.5,
+     1
+    ],
+    [
+     0.9,
+     0.92
+    ],
+    [
+     1,
+     0.74
+    ]
+   ],
+   "bell": [
+    [
+     0,
+     0.38
+    ],
+    [
+     0.5,
+     0.72
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "blob": [
+    [
+     0,
+     0.55
+    ],
+    [
+     0.2,
+     0.92
+    ],
+    [
+     0.6,
+     1
+    ],
+    [
+     1,
+     0.86
+    ]
+   ],
+   "diamond": [
+    [
+     0,
+     0.42
+    ],
+    [
+     0.42,
+     1
+    ],
+    [
+     1,
+     0.38
+    ]
+   ],
+   "egg": [
+    [
+     0,
+     0.45
+    ],
+    [
+     0.14,
+     0.82
+    ],
+    [
+     0.42,
+     1
+    ],
+    [
+     0.72,
+     0.95
+    ],
+    [
+     0.93,
+     0.66
+    ],
+    [
+     1,
+     0.42
+    ]
+   ],
+   "pear": [
+    [
+     0,
+     0.46
+    ],
+    [
+     0.3,
+     0.7
+    ],
+    [
+     0.75,
+     1
+    ],
+    [
+     1,
+     0.9
+    ]
+   ],
+   "slim": [
+    [
+     0,
+     0.66
+    ],
+    [
+     0.3,
+     0.7
+    ],
+    [
+     0.62,
+     0.56
+    ],
+    [
+     1,
+     0.64
+    ]
+   ],
+   "vtaper": [
+    [
+     0,
+     1
+    ],
+    [
+     0.25,
+     0.96
+    ],
+    [
+     0.7,
+     0.58
+    ],
+    [
+     1,
+     0.46
+    ]
+   ]
+  }
+ },
+ "effects": {
+  "BG": "#2a2852",
+  "BUBBLE": [
+   "..ooooooo..",
+   ".owwwrwwwo.",
+   "owwwwrwwwwo",
+   "owwwwrwwwwo",
+   "owwwwrwwwwo",
+   "owwwwrwwwwo",
+   "owwwwwwwwwo",
+   "owwwwrwwwwo",
+   ".owwwwwwwo.",
+   "..oooowoo..",
+   "......oo..."
+  ],
+  "FLY": "#101018",
+  "FLYWING": "#e8e8f0",
+  "GRIME": [
+   "#4a321c",
+   "#6b4a2b"
+  ],
+  "RED": "#ff4d4d",
+  "STINK": "#8bc34a",
+  "TEAR": "#8fd3ff",
+  "WHITE": "#ffffff"
+ },
+ "names": {
+  "N_END": [
+   "ax",
+   "ara",
+   "on",
+   "ith",
+   "yx",
+   "ael",
+   "ora",
+   "ex",
+   "is",
+   "ak",
+   "ur",
+   "ia",
+   "oth",
+   "yn",
+   "essa",
+   "iel",
+   "ox",
+   "ek",
+   "umi",
+   "aro"
+  ],
+  "N_MID": [
+   "",
+   "",
+   "a",
+   "o",
+   "i",
+   "ra",
+   "ve",
+   "ko",
+   "zu",
+   "ni",
+   "lo",
+   "mi"
+  ],
+  "N_START": [
+   "Vex",
+   "Zar",
+   "Kyr",
+   "Nyx",
+   "Mor",
+   "Syl",
+   "Thal",
+   "Ash",
+   "Dra",
+   "Ish",
+   "Vor",
+   "Kael",
+   "Xan",
+   "Ryn",
+   "Orv",
+   "Zeph",
+   "Lyr",
+   "Bael",
+   "Cyn",
+   "Tor",
+   "Rav",
+   "Eld",
+   "Sol",
+   "Umb",
+   "Gri",
+   "Pyr",
+   "Quo",
+   "Fen",
+   "Hex",
+   "Jax",
+   "Lum",
+   "Skor"
+  ],
+  "T_ADJ": {
+   "high": [
+    "Radiant",
+    "Gleaming",
+    "Blazing",
+    "Regal",
+    "Gilded",
+    "Shining",
+    "Fierce",
+    "Storm-crowned"
+   ],
+   "low": [
+    "Gloom",
+    "Hollow",
+    "Wretched",
+    "Grim",
+    "Forsaken",
+    "Ashen",
+    "Dusk",
+    "Rust"
+   ],
+   "mid": [
+    "Wild",
+    "Restless",
+    "Cunning",
+    "Feral",
+    "Stormborn",
+    "Hungry",
+    "Wandering",
+    "Iron"
+   ]
+  },
+  "T_NOUN": {
+   "1": [
+    "Hatchling",
+    "Whelp",
+    "Sparkling",
+    "Spawnling",
+    "Cub",
+    "Imp"
+   ],
+   "2": [
+    "Stalker",
+    "Prowler",
+    "Raider",
+    "Drifter",
+    "Fang",
+    "Brawler"
+   ],
+   "3": [
+    "Sovereign",
+    "Warden",
+    "Devourer",
+    "Overlord",
+    "Harbinger",
+    "Colossus",
+    "Wraith",
+    "Oracle",
+    "Reaver",
+    "Sentinel"
+   ]
+  }
+ },
+ "pools": {
+  "ARMOURS": [
+   "none",
+   "none",
+   "pauldrons",
+   "chest_gem",
+   "ribs",
+   "belly"
+  ],
+  "ARMS": [
+   "none",
+   "stub",
+   "claw",
+   "blade",
+   "fist",
+   "tentacle",
+   "four",
+   "raised"
+  ],
+  "EYE_COUNTS": [
+   1,
+   2,
+   2,
+   2,
+   2,
+   3,
+   4
+  ],
+  "EYE_STYLES": [
+   "angry",
+   "angry",
+   "slit",
+   "slit",
+   "orb",
+   "hollow",
+   "visor",
+   "round"
+  ],
+  "FX": [
+   "sparkle",
+   "ember",
+   "bubble",
+   "mote",
+   "shard"
+  ],
+  "HARMONIES": [
+   "analogous",
+   "complement",
+   "triad",
+   "split",
+   "mono"
+  ],
+  "HEADS": [
+   "round",
+   "square",
+   "wedge",
+   "oval",
+   "skull",
+   "bucket",
+   "pointy",
+   "toad"
+  ],
+  "HORN_TONES": [
+   "bone",
+   "glow",
+   "dark"
+  ],
+  "LEGS": [
+   "stub2",
+   "long2",
+   "spider4",
+   "tentacles",
+   "coil",
+   "float",
+   "golem",
+   "digit2"
+  ],
+  "MARKINGS": [
+   "none",
+   "stripes",
+   "spots",
+   "runes",
+   "chevrons",
+   "scales",
+   "circuit",
+   "freckles"
+  ],
+  "MOUTHS": [
+   "none",
+   "fangs",
+   "grin",
+   "maw",
+   "beak",
+   "tusks",
+   "mandibles",
+   "smirk"
+  ],
+  "SIDES": [
+   "none",
+   "none",
+   "ear_fins",
+   "cheek_spikes",
+   "side_horns"
+  ],
+  "TAILS": [
+   "none",
+   "whip",
+   "spade",
+   "flame",
+   "club",
+   "fan",
+   "scorpion"
+  ],
+  "TOPS": [
+   "none",
+   "horns",
+   "ram",
+   "antlers",
+   "unicorn",
+   "cat_ears",
+   "long_ears",
+   "frill",
+   "mohawk",
+   "antennae",
+   "crown",
+   "halo"
+  ],
+  "TORSOS": [
+   "egg",
+   "barrel",
+   "vtaper",
+   "pear",
+   "slim",
+   "diamond",
+   "blob",
+   "bell"
+  ],
+  "WINGS": [
+   "none",
+   "none",
+   "bat",
+   "blade",
+   "butterfly",
+   "ghost",
+   "fins"
+  ]
+ },
+ "ramps": {
+  "HORN_RAMPS": {
+   "bone": [
+    "ACC",
+    "ACC",
+    "ACC_D"
+   ],
+   "dark": [
+    "B_M",
+    "B_D",
+    "OUT"
+   ],
+   "glow": [
+    "HI",
+    "GLOW",
+    "ACC_D"
+   ]
+  },
+  "RAMPS": {
+   "BODY": [
+    "B_L",
+    "B_M",
+    "B_D"
+   ],
+   "FAR": [
+    "B_D",
+    "B_D",
+    "B_D"
+   ],
+   "MEM": [
+    "ACC",
+    "ACC_D",
+    "B_D"
+   ],
+   "PLATE": [
+    "ACC",
+    "ACC_D",
+    "B_D"
+   ]
+  }
+ }
+}
