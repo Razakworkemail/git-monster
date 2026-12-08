@@ -5,7 +5,7 @@
     python -m git_monster feed
     python -m git_monster clean
     python -m git_monster status
-    python -m git_monster render        # writes output/monster.svg and output/card.svg
+    python -m git_monster render        # writes output/card.svg, monster.svg (+ monster.png/.gif with Pillow)
 
 Every command first does a `tick`, so the monster is always up to date.
 Use --now "2026-12-25T09:00:00Z" to pretend it's another time (handy for testing).
@@ -77,12 +77,20 @@ def sync(repo, state, now, watch):
     return rules.tick(state, commits, now)
 
 
-def render(repo, state, out_dir, caption=""):
+def render(repo, state, out_dir, caption="", images=False):
+    """Write the animated pixel SVG + status card, and a PNG and GIF of the sprite if Pillow is installed."""
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "monster.svg"), "w") as f:
         f.write(art.monster_svg(state))
     with open(os.path.join(out_dir, "card.svg"), "w") as f:
         f.write(art.card_svg(state, caption))
+    if not images:
+        return
+    try:
+        art.save_png(state, os.path.join(out_dir, "monster.png"))
+        art.save_gif(state, os.path.join(out_dir, "monster.gif"))
+    except ImportError:
+        pass                     # Pillow not installed: SVG output is enough
 
 
 def main(argv=None):
@@ -122,5 +130,5 @@ def main(argv=None):
     if a.command in ("status", "feed", "clean", "tick"):
         show(state)
     if a.command == "render" or a.command in ("feed", "clean", "tick"):
-        render(repo, state, a.out or os.path.join(repo, "output"), msg)
+        render(repo, state, a.out or os.path.join(repo, "output"), msg, images=(a.command == "render"))
     return 0

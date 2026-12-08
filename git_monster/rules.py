@@ -32,12 +32,10 @@ def seeded_rng(seed, label):
     return random.Random(int(digest, 16))
 
 
-SYLLABLES = ["mo", "zi", "bo", "ki", "ru", "pa", "lu", "ne", "to", "gru", "fi", "mu", "zor", "bli", "wo"]
-
-
 def name_from_seed(seed):
-    rng = seeded_rng(seed, "name")
-    return "".join(rng.choice(SYLLABLES) for _ in range(rng.choice((2, 3)))).capitalize()
+    """A unique name for this seed (see genome.make_name). Override with `init --name`."""
+    from .genome import make_name
+    return make_name(seed)
 
 
 # ---- Creating a monster -----------------------------------------------------

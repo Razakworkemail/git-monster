@@ -60,8 +60,8 @@ def commit(repo, when, msg):
 
 def snapshot_html(cards, cols=2):
     cells = "".join(f"<div style='margin:6px'>{c}</div>" for c in cards)
-    return (f"<html><body style='margin:0;padding:10px;background:#0e0f24'>"
-            f"<div style='display:grid;grid-template-columns:repeat({cols},540px)'>{cells}</div></body></html>")
+    return (f"<html><body style='margin:0;padding:10px;background:#02020a'>"
+            f"<div style='display:grid;grid-template-columns:repeat({cols},580px)'>{cells}</div></body></html>")
 
 
 def card(repo):
@@ -126,7 +126,7 @@ def card_after(repo, now):
 
 def save_sheet(cards, fname, cols=2):
     rows = (len(cards) + cols - 1) // cols
-    html_to_png(snapshot_html(cards, cols), os.path.join(SHOTS, fname), cols * 552 + 20, rows * 312 + 20)
+    html_to_png(snapshot_html(cards, cols), os.path.join(SHOTS, fname), cols * 592 + 20, rows * 312 + 20)
 
 
 def main():
