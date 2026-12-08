@@ -1,0 +1,38 @@
+# EXAMPLE ONLY - not active. To use it, copy this file to
+#   <your-profile-repo>/.github/workflows/monster.yml
+# and put the git-monster folder (or a copy of the code) in that repo.
+#
+# - Every day it catches the monster up with time and with commits.
+# - On the repo's "Actions" tab you can press "Run workflow" and pick
+#   feed or clean: those are the feed / clean buttons.
+name: monster
+on:
+  schedule:
+    - cron: '0 3 * * *'            # 03:00 UTC = 11:00 Singapore time
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'What do you want to do?'
+        type: choice
+        options: [tick, feed, clean]
+        default: tick
+permissions:
+  contents: write
+jobs:
+  tend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0               # we need the full history to read commits
+      # Optional: also feed it with commits from another repo
+      # - uses: actions/checkout@v4
+      #   with: { repository: Razakworkemail/some-repo, path: other, fetch-depth: 0 }
+      - run: python3 -m git_monster ${{ inputs.action || 'tick' }} --out output
+        # add:  --watch . --watch other   to feed it from both repos
+      - run: |
+          git config user.name  "git-monster[bot]"
+          git config user.email "git-monster@users.noreply.github.com"
+          git add .git-monster output
+          git diff --cached --quiet || git commit -m "chore: tend the monster 🐾"
+          git push

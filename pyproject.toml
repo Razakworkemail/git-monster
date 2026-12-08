@@ -1,0 +1,18 @@
+[project]
+name = "git-monster"
+version = "0.1.0"
+description = "A monster pet that lives in your git repo. Commits feed it; you feed and clean it; it evolves."
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+dependencies = []
+
+[project.scripts]
+git-monster = "git_monster.cli:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["git_monster"]
