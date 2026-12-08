@@ -21,31 +21,44 @@ every body, face, horn, wing, tail and colour is rolled from the username.*
 
 ## Quick start
 
-You need Python 3.8+ and git. There are **no dependencies** (standard library only).
+You need Python 3.8+ and git. The game itself has **no dependencies** (standard library only).
+Pillow is optional and only needed if you also want PNG/GIF files.
+
+**Install** (either way):
 
 ```bash
-# in VS Code: open the git-monster folder, then Terminal > New Terminal
-python3 -m git_monster init --seed razakworkemail --name Mochi   # an egg appears
-python3 -m git_monster status                                    # look at it
-python3 -m git_monster feed
-python3 -m git_monster clean
-python3 -m git_monster render        # writes output/card.svg and output/monster.svg
+pip install git+https://github.com/Razakworkemail/git-monster
+# or from a clone:
+git clone https://github.com/Razakworkemail/git-monster
+cd git-monster && pip install -e .
 ```
 
-Open `output/card.svg` in your browser (or VS Code's preview) to see your monster card. The sprite
-has a 4-frame idle animation (bob + blink). If Pillow is installed (`pip install pillow`),
+**Play**, inside any git repo you work in:
+
+```bash
+cd ~/code/my-project
+git-monster init --name Mochi     # an egg appears (the seed defaults to the repo folder name)
+git-monster status               # stats + mood, and it draws the card
+git-monster feed                 # when it is hungry
+git-monster clean                # when it is dirty
+git-monster render               # writes output/card.svg and output/monster.svg
+```
+
+* Want *your* monster to be the same everywhere? Use `git-monster init --seed <your-github-username>`.
+  (Without `--seed`, the seed is the folder name, so it is tied to that repo.)
+* `git-monster --help` lists all options (`--dir`, `--watch`, `--out`, `--now`).
+
+Every command first catches the monster up with the time that passed and with new commits
+("tick"), then does what you asked. Open `output/card.svg` in your browser (or VS Code's preview)
+to see the card. The sprite has a 4-frame idle animation (bob + blink). If Pillow is installed,
 `render` also writes `output/monster.png` and an animated `output/monster.gif`.
 
-To put a monster inside **any** repo, run the commands there with `--dir`, and optionally
-`pip install -e /path/to/git-monster` once so you get a plain `git-monster` command:
+The monster's state is one file, `.git-monster/state.json`, inside the repo (commit it if you want it
+shared or backed up).
 
-```bash
-git-monster init --dir ~/code/my-project
-git-monster status --dir ~/code/my-project
-```
+![Feed and clean](screenshots/feed-clean-interaction.png)
 
-The monster's state is one file, `.git-monster/state.json`, inside the repo (commit it if
-you want it to be shared/backed up). Run `git-monster --help` for all options.
+*Left alone for a few days (hungry, grime, flies, grey card frame), then fed, then cleaned.*
 
 ## How it works
 
@@ -166,12 +179,22 @@ python3 tests/gallery.py                # sprite sheets: 16-username grid, life 
 Sprite sheets use Pillow, the card screenshots use headless Chrome (neither is needed to play).
 `--now 2026-12-25T09:00:00Z` lets you pretend it is another time.
 
+## Show your monster on your GitHub profile (optional)
+
+`examples/monster-workflow.yml` is an **example only, not active**. To use it, copy it to
+`<your-profile-repo>/.github/workflows/monster.yml`:
+
+* once a day it catches the monster up with time and with commits;
+* on the repo's **Actions** tab, "Run workflow" gives you feed / clean buttons;
+* it commits the new `output/card.svg` and `monster.svg`, and you embed `output/card.svg` in your
+  profile README.
+
+A profile-README Action only sees commits in the repo it runs in, unless you also check out your
+other repos (see the comments in the example).
+
 ## Not done yet
 
-* **Not published.** No GitHub repo, no Action running. `examples/monster-workflow.yml` shows a
-  daily tick plus "Run workflow → feed / clean" buttons for a profile README.
-* A profile-README Action only sees commits in the repo it runs in unless you check out your
-  other repos (see the comments in the example) or add a GitHub-contributions source.
+* Automatic use of GitHub's contribution graph (commits across all your repos) as food.
 
 ## License
 

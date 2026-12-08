@@ -27,7 +27,7 @@ jobs:
           fetch-depth: 0               # we need the full history to read commits
       # Optional: also feed it with commits from another repo
       # - uses: actions/checkout@v4
-      #   with: { repository: Razakworkemail/some-repo, path: other, fetch-depth: 0 }
+      #   with: { repository: your-username/some-repo, path: other, fetch-depth: 0 }
       - run: python3 -m git_monster ${{ inputs.action || 'tick' }} --out output
         # add:  --watch . --watch other   to feed it from both repos
       - run: |

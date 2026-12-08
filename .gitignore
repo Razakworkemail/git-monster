@@ -1,4 +1,10 @@
 __pycache__/
 *.pyc
 *.egg-info/
+build/
+dist/
 .venv/
+venv/
+.git-monster/
+output/
+.DS_Store
